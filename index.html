@@ -123,6 +123,16 @@ input,select,textarea{font:inherit;color:inherit}
 .empty{text-align:center;color:var(--mut);padding:26px 10px;font-size:14px}
 .sect{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin:16px 4px 8px}
 svg text{font-family:inherit}
+.pt{position:relative;margin-left:9px;padding-left:18px;border-left:2px solid #e1e7e4}
+.pn{position:relative;padding:9px 0 9px}
+.pn .dot{position:absolute;left:-29px;top:11px;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #cdd6d1;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff}
+.pn .dot.ok{background:var(--green);border-color:var(--green)}.pn .dot.go{background:#fff;border-color:var(--g2);color:var(--g2)}
+.pn.lk{opacity:.5}.pn.lk .dot{font-size:9px;border-color:#dfe4e1}
+.pn .t{font-weight:600;font-size:14px}.pn .s{font-size:12px;color:var(--mut)}
+.chev{width:30px;height:30px;border-radius:50%;background:#eef1ef;font-size:13px;flex:none}
+.psteps{margin-top:4px}.psteps .check{padding:6px 0;font-size:13px}
+.prow{display:flex;gap:6px;margin-bottom:6px;align-items:center}.prow input{padding:9px;border-radius:10px;border:1.5px solid var(--line);font-size:16px;background:#fafbfa;min-width:0}
+.seg.dark button{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -179,11 +189,11 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const occ=(r,ym)=>ym+'-'+pad(Math.min(r.day||1,dim(ym)));
 const grad=c=>`linear-gradient(135deg,${c})`;
 
-function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{}}}
+function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{},plan:{nodes:[]}}}
 function norm(s){const f=fresh();for(const k in f)if(s[k]===undefined)s[k]=f[k];for(const c of CATS)if(!s.cats.find(x=>x.id===c.id))s.cats.push({...c});return s}
 function load(){try{const s=JSON.parse(LS.get());if(s&&s.v)return norm(s)}catch(e){}return fresh()}
 let S=load();
-const ui={tab:'patrimoine',bv:'cal',month:ymOf(TODAY()),pr:'prevu',ov:'goals',pv:'micro',af:'all',q:'',sel:null,year:+TODAY().slice(0,4),wz:null,fvar:true};
+const ui={tab:'patrimoine',bv:'cal',month:ymOf(TODAY()),pr:'prevu',ov:'goals',pv:'micro',af:'all',q:'',sel:null,year:+TODAY().slice(0,4),wz:null,fvar:true,popen:{}};
 function persist(){LS.set(JSON.stringify(S));sync()}
 /* Sauvegarde privée dans le compte Claude (db), repli sur le navigateur */
 let DB=null,BASE='',ready=false,lastMain='',chain=Promise.resolve(),sync_='local';const lastL={tx:{},acq:{}};
@@ -372,8 +382,8 @@ function vActivite(){let L=S.tx.slice().sort(sortTx);const q=ui.q.toLowerCase();
  return`<div class="sect row"><span class="sp" style="text-transform:capitalize">${mLabel(m)}</span><span class="pos">+${eur0(i)}</span>&nbsp;<span class="neg">${eur0(o)}</span></div><div class="card">${txList(g[m])}</div>`}).join('')||'<div class="empty">Aucune opération</div>'}</div>`}
 
 /* ---- Objectifs ---- */
-function vObjectifs(){const b={goals:objGoals,credits:objCredits,traj:objTraj}[ui.ov]();
- return`<div class="hdr light"><div class="top"><h1>Objectifs</h1>${avatar()}</div><div class="seg dark">${[['goals','🎯 Objectifs'],['credits','🏦 Crédits'],['traj','📈 Trajectoire']].map(([k,l])=>`<button data-act="ov" data-k="${k}" class="${ui.ov===k?'on':''}">${l}</button>`).join('')}</div></div><div class="wrap nolift">${b}</div>`}
+function vObjectifs(){const b={goals:objGoals,plan:objPlan,credits:objCredits,traj:objTraj}[ui.ov]();
+ return`<div class="hdr light"><div class="top"><h1>Objectifs</h1>${avatar()}</div><div class="seg dark">${[['goals','🎯 Objectifs'],['plan','🌳 Plan'],['credits','🏦 Crédits'],['traj','📈 Trajectoire']].map(([k,l])=>`<button data-act="ov" data-k="${k}" class="${ui.ov===k?'on':''}">${l}</button>`).join('')}</div></div><div class="wrap nolift">${b}</div>`}
 function goalMath(g){const cur=ymOf(TODAY());const C=g.contribs||[];const thisM=C.filter(c=>ymOf(c.date)===cur).reduce((a,c)=>a+ +c.amount,0);
  const saved=+g.saved||0,start=saved-thisM,rest=Math.max(0,g.target-saved);let months=0,req=0;
  if(g.deadline){const dl=ymOf(g.deadline);months=Math.max(1,(+dl.slice(0,4)-+cur.slice(0,4))*12+(+dl.slice(5,7)-+cur.slice(5,7))+1);req=Math.max(0,(g.target-start)/months)}
@@ -406,6 +416,86 @@ function objTraj(){const P=plan();const start=cashTotal()+cryptoVal()-debts();co
  return`<div class="card"><div class="mut">Patrimoine net dans 5 ans au rythme actuel</div><div class="big" style="font-size:28px">${eur0(vals[60])}</div><div class="mut">Effort mensuel : ${eur0(P.save)} d'épargne + ${eur0(P.cryptoIn)} en crypto (hors variation des cours)</div><div style="margin-top:14px">${line(vals,170,marks)}</div></div>
  <div class="card"><h3>Quand j'atteins mes objectifs</h3>${S.goals.map(g=>{const i=vals.findIndex(v=>v>=g.target);return`<div class="kv"><span>${g.emoji} ${esc(g.name)}</span><b>${i<0?'> 5 ans':i===0?'déjà atteint':'dans '+i+' mois'}</b></div>`}).join('')||'<div class="empty">Ajoute un objectif</div>'}<div class="mut" style="margin-top:6px">Calcul cumulé : tout ton patrimoine net est compté pour chaque objectif.</div></div>`}
 
+/* ---- Plan (arbre) ---- */
+const pkids=id=>S.plan.nodes.filter(x=>x.parentId===id).sort((a,b)=>a.ord-b.ord);
+const portfolioVal=()=>cryptoVal()+S.accounts.filter(a=>a.type==='courtier'||a.type==='plateforme').reduce((s,a)=>s+bal(a),0);
+function investedIn(ym){let v=0;for(const t of S.tx)if(ymOf(t.date)===ym&&t.type==='transfer'&&['courtier','plateforme'].includes(acc(t.toId)?.type))v+=Math.abs(t.amount);for(const a of S.acq)if(ymOf(a.date)===ym&&a.kind!=='transfert')v+=+a.eur;return v}
+function allocData(n){const R=(n.alloc||[]).map(r=>({...r,a:r.amount!==''&&r.amount!=null?+r.amount:/crypto/i.test(r.name)?cryptoVal():0}));const tot=R.reduce((s,r)=>s+r.a,0);const diff=R.reduce((s,r)=>s+Math.abs((tot?r.a/tot:0)-(+r.pct||0)/100),0);return{R,tot,score:tot?Math.max(0,1-diff/2):0}}
+const PM=[['none','Statut seulement (à faire / fait)'],['steps','Checklist d\'étapes'],['goal','Objectif d\'épargne lié'],['loan','Crédit obtenu'],['project','Projet immobilier'],['coverage','Loyers ≥ mensualités de crédits'],['invest','Montant investi ce mois-ci'],['portfolio','Valeur du portefeuille investi'],['alloc','Répartition du portefeuille'],['ca','Chiffre d\'affaires pro de l\'année'],['manual','Valeur suivie à la main']];
+function pmetric(n){const m=n.metric||'none',t=+n.target||0;let p=null,txt='';
+ if(m==='steps'){const st=n.steps||[];if(st.length){const d=st.filter(x=>x.done).length;p=d/st.length;txt=d+'/'+st.length+' étapes'}else txt='Ajoute des étapes'}
+ else if(m==='goal'){const g=S.goals.find(x=>x.id===n.goalId);if(g){p=g.target?g.saved/g.target:0;txt=eur0(g.saved)+' / '+eur0(g.target)}else txt='Objectif d\'épargne à lier'}
+ else if(m==='loan'){p=S.loans.length?1:0;txt=S.loans.length?'Crédit enregistré ✓':'Aucun crédit enregistré'}
+ else if(m==='project'){const pr=S.projects.find(x=>x.id===n.projId),w=+(n.projSt??4)||1;if(pr){p=(+pr.status||0)/w;txt=ST[pr.status||0]+' → '+ST[w]}else txt='Projet immobilier à lier'}
+ else if(m==='coverage'){const rent=S.recurring.filter(r=>r.type==='in'&&r.catId==='loyers_in').reduce((a,r)=>a+ +r.amount,0),pay=S.loans.reduce((a,l)=>a+loanCalc(l).tot,0);p=pay?rent/pay:0;txt=`Loyers ${eur0(rent)} / crédits ${eur0(pay)} par mois`}
+ else if(m==='invest'){const v=investedIn(ymOf(TODAY()));p=t?v/t:0;txt=`Ce mois-ci : ${eur0(v)} / ${eur0(t)}`}
+ else if(m==='portfolio'){const v=portfolioVal();p=t?v/t:0;txt=eur0(v)+' / '+eur0(t)}
+ else if(m==='alloc'){const A=allocData(n);p=A.score;txt=`${eur0(A.tot)} investis · alignement ${Math.round(A.score*100)} %`}
+ else if(m==='ca'){const y=TODAY().slice(0,4);const v=S.tx.filter(x=>x.scope==='pro'&&x.amount>0&&!x.type&&x.date.startsWith(y)).reduce((a,x)=>a+x.amount,0);p=t?v/t:0;txt=`CA ${y} : ${eur0(v)} / ${eur0(t)}`}
+ else if(m==='manual'){p=t?(+n.current||0)/t:0;txt=eur0(n.current||0)+' / '+eur0(t)}
+ if(n.status==='done'){p=1}else if(n.status==='doing'&&p==null)txt=txt||'En cours';
+ return{p:p==null?null:Math.max(0,Math.min(1,p)),txt}}
+function pprog(n){if(n.status==='done')return 1;const ks=pkids(n.id),v=ks.map(pprog),own=pmetric(n).p;if(own!=null)v.push(own);else if(!ks.length)v.push(0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0}
+function pleaves(n){const ks=pkids(n.id);if(!ks.length)return[n];return ks.flatMap(pleaves)}
+function pnext(n){for(const k of pkids(n.id))if(pprog(k)<.999)return pnext(k)||k;return null}
+function pnode(n,depth,locked){const ks=pkids(n.id),M=pmetric(n),p=pprog(n),done=p>=.999,st=n.steps||[];const open=ui.popen[n.id]??(depth<1);const can=ks.length||(st.length&&!done);
+ let h=`<div class="pn ${locked&&!done?'lk':''}"><span class="dot ${done?'ok':p>0||n.status==='doing'?'go':''}">${done?'✓':locked?'🔒':p>0?'●':''}</span>
+ <div class="row"><div class="sp" data-act="pEdit" data-id="${n.id}" style="cursor:pointer"><div class="t">${n.emoji||''} ${esc(n.title)}</div><div class="s">${esc(M.txt)}${n.deadline?' · '+mS(ymOf(n.deadline)):''}${locked&&!done?' · après l\'étape précédente':''}</div></div><b style="font-size:12px">${Math.round(p*100)}%</b>${can?`<button class="chev" data-act="pToggle" data-id="${n.id}" data-o="${open?1:0}">${open?'▾':'▸'}</button>`:''}</div>
+ <div class="bar"><i style="width:${p*100}%;background:${done?'var(--green)':'var(--g2)'}"></i></div>
+ ${open&&st.length&&!done?`<div class="psteps">${st.map((x,i)=>`<button class="check ${x.done?'ok':''}" data-act="pStep" data-id="${n.id}" data-i="${i}"><i>${x.done?'✓':''}</i><span>${esc(x.text)}</span></button>`).join('')}</div>`:''}</div>`;
+ if(ks.length&&open){let prev=true;h+=`<div class="pt">${ks.map(k=>{const lk=n.seq!==false&&!prev;const o=pnode(k,depth+1,lk);prev=prev&&pprog(k)>=.999;return o}).join('')}</div>`}
+ return h}
+function objPlan(){const roots=pkids(null);
+ if(!roots.length)return`<div class="card" style="text-align:center"><div style="font-size:54px">🌳</div><h3 style="margin:6px 0">Ton plan, branche par branche</h3><p class="mut" style="font-size:14px;line-height:1.5">Chaque branche est un grand axe (immobilier, investissements, pro). Chaque étape se débloque quand la précédente est faite, et sa progression se calcule toute seule à partir de tes objectifs, crédits, projets et investissements.</p>
+ <button class="btn" data-act="pTpl">Créer mon plan à partir du modèle</button><div style="height:8px"></div><button class="btn ghost" data-act="pAddRoot">Partir de zéro</button></div>`;
+ const all=roots.flatMap(pleaves),dn=all.filter(x=>pprog(x)>=.999).length,ov=roots.reduce((a,r)=>a+pprog(r),0)/roots.length;
+ const nx=roots.map(r=>[r,pnext(r)]).filter(x=>x[1]);
+ return`<div class="card"><div class="row" style="gap:16px">${ring(ov*100,100,'#2b7a5f',`<div><b style="font-size:24px">${Math.round(ov*100)}%</b><div class="mut">du plan</div></div>`,120)}<div class="sp">${roots.map(r=>{const p=pprog(r);return`<div style="margin-bottom:8px"><div class="row" style="font-size:13px"><span class="sp">${r.emoji} ${esc(r.title)}</span><b>${Math.round(p*100)}%</b></div><div class="bar" style="margin-top:3px"><i style="width:${p*100}%;background:var(--g2)"></i></div></div>`}).join('')}</div></div>
+ <div class="mut" style="margin-top:6px">${dn} étape${dn>1?'s':''} terminée${dn>1?'s':''} sur ${all.length}</div></div>
+ ${nx.length?`<div class="card"><h3>👉 Prochaines étapes</h3>${nx.map(([r,n])=>`<div class="li" data-act="pEdit" data-id="${n.id}" style="cursor:pointer"><span class="ic" style="background:#e9f3ee">${n.emoji||r.emoji}</span><div class="sp"><div class="t">${esc(n.title)}</div><div class="s">${esc(r.title)} · ${esc(pmetric(n).txt)}</div></div><b style="font-size:12px">${Math.round(pprog(n)*100)}%</b></div>`).join('')}</div>`:''}
+ ${roots.map(r=>{const p=pprog(r),L=pleaves(r),d=L.filter(x=>pprog(x)>=.999).length,ks=pkids(r.id);let prev=true;
+  return`<div class="card"><div class="row"><span class="ic" style="background:#e9f3ee;font-size:22px">${r.emoji}</span><div class="sp" data-act="pEdit" data-id="${r.id}" style="cursor:pointer"><b>${esc(r.title)}</b><div class="mut">${d}/${L.length} étapes · ${Math.round(p*100)} %</div></div><button class="chev" data-act="pAddChild" data-id="${r.id}" title="Ajouter une étape">＋</button></div><div class="bar"><i style="width:${p*100}%;background:var(--g2)"></i></div>
+  ${r.notes?`<div class="mut" style="margin-top:8px;line-height:1.4">${esc(r.notes)}</div>`:''}<div class="pt" style="margin-top:12px">${ks.map(k=>{const lk=r.seq!==false&&!prev;const o=pnode(k,1,lk);prev=prev&&pprog(k)>=.999;return o}).join('')||'<div class="empty">Ajoute une première étape avec ＋</div>'}</div></div>`}).join('')}
+ <button class="btn" data-act="pAddRoot">＋ Nouvelle branche</button>`}
+const stRow=(i,x)=>`<div class="prow"><input type="checkbox" name="sx_k${i}" ${x.done?'checked':''} style="width:20px;height:20px"><input name="sx_t${i}" value="${esc(x.text)}" placeholder="Étape" style="flex:1"></div>`;
+const alRow=(i,r)=>`<div class="prow"><input name="al_n${i}" value="${esc(r.name)}" placeholder="Classe d'actif" style="flex:2"><input name="al_p${i}" value="${esc(r.pct)}" inputmode="decimal" placeholder="% visé" style="width:64px"><input name="al_a${i}" value="${esc(r.amount??'')}" inputmode="decimal" placeholder="${/crypto/i.test(r.name||'')?'auto':'€ actuel'}" style="width:84px"></div>`;
+function pSheet(n,parentId){const isNew=!n.id;const par=n.parentId??parentId;
+ const f=sheet(isNew?(par?'Nouvelle étape':'Nouvelle branche'):'Étape du plan',`<div class="fr" style="grid-template-columns:80px 1fr">${F('Emoji',I('emoji',n.emoji||''))}${F('Titre',I('title',n.title||'','text','required'))}</div>`+F('Description / notes',`<textarea name="notes" rows="2">${esc(n.notes||'')}</textarea>`)+
+ `<div class="fr">${F('Échéance',I('deadline',n.deadline||'','date'))}${F('Statut',`<select name="status">${opt([['auto','Automatique'],['todo','À faire'],['doing','En cours'],['done','Fait ✓']],n.status||'auto')}</select>`)}</div>`+
+ F('Comment mesurer l\'avancement',`<select name="metric">${opt(PM,n.metric||'none')}</select>`)+
+ `<div data-m="steps"><div id="stl">${(n.steps||[]).map((x,i)=>stRow(i,x)).join('')||stRow(0,{text:''})}</div><button type="button" class="btn ghost sm" data-act="pRowSt" style="margin-bottom:12px">＋ Étape</button></div>
+ <div data-m="goal">${F('Objectif d\'épargne',`<select name="goalId">${opt([['','—'],...S.goals.map(g=>[g.id,g.emoji+' '+g.name])],n.goalId)}</select>`)}</div>
+ <div data-m="project"><div class="fr">${F('Projet',`<select name="projId">${opt([['','—'],...S.projects.map(x=>[x.id,x.name])],n.projId)}</select>`)}${F('Étape visée',`<select name="projSt">${opt(ST.map((x,i)=>[i,x]),n.projSt??4)}</select>`)}</div></div>
+ <div data-m="invest portfolio manual ca">${F('Cible (€)',I('target',n.target||''))}</div>
+ <div data-m="manual">${F('Valeur actuelle (€)',I('current',n.current||''))}</div>
+ <div data-m="alloc"><div class="mut" style="margin-bottom:6px">Classe · % visé · montant actuel (la ligne « Crypto » se remplit seule si tu laisses vide)</div><div id="all">${(n.alloc||[]).map((r,i)=>alRow(i,r)).join('')||alRow(0,{name:'',pct:'',amount:''})}</div><button type="button" class="btn ghost sm" data-act="pRowAl" style="margin-bottom:12px">＋ Classe d'actif</button></div>
+ <label class="row" style="margin-bottom:12px;font-size:14px"><input type="checkbox" name="seq" ${n.seq!==false?'checked':''}> <span>Sous-étapes à faire dans l'ordre (débloquées une par une)</span></label>`,
+ d=>{if(!d.title)return false;const steps=[],alloc=[];for(let i=0;d['sx_t'+i]!==undefined;i++)if(d['sx_t'+i].trim())steps.push({text:d['sx_t'+i].trim(),done:!!d['sx_k'+i]});
+  for(let i=0;d['al_n'+i]!==undefined;i++)if(d['al_n'+i].trim())alloc.push({name:d['al_n'+i].trim(),pct:num(d['al_p'+i]),amount:d['al_a'+i]===''?'':num(d['al_a'+i])});
+  const o={emoji:d.emoji,title:d.title,notes:d.notes,deadline:d.deadline,status:d.status,metric:d.metric,goalId:d.goalId,projId:d.projId,projSt:+d.projSt,target:num(d.target),current:num(d.current),seq:!!d.seq,steps,alloc};
+  if(isNew){const sib=pkids(par||null);S.plan.nodes.push({id:uid(),parentId:par||null,ord:n.ord??(sib.length?sib[sib.length-1].ord+1:0),...o});S.plan.nodes.sort((a,b)=>a.ord-b.ord).forEach((x,i)=>x.ord=i)}else Object.assign(n,o)},
+ isNew?'':`<div class="fr" style="margin-top:8px"><button type="button" class="btn ghost" data-act="pAddChild" data-id="${n.id}">＋ Sous-étape</button>${n.parentId?`<button type="button" class="btn ghost" data-act="pAddNext" data-id="${n.id}">＋ Étape suivante</button>`:'<span></span>'}</div><button type="button" class="btn ghost" style="margin-top:8px;color:var(--red)" data-act="pDel" data-id="${n.id}">Supprimer${pkids(n.id).length?' (et ses sous-étapes)':''}</button>`);
+ const tg=()=>f.querySelectorAll('[data-m]').forEach(el=>el.style.display=el.dataset.m.split(' ').includes(f.metric.value)?'':'none');f.addEventListener('change',e=>{if(e.target.name==='metric')tg()});tg()}
+function planTemplate(){const N=[];let o=0;const add=(parentId,x)=>{const id=uid();N.push({id,parentId,ord:o++,status:'auto',seq:true,...x});return id};const stp=a=>a.map(text=>({text,done:false}));
+ const ap=S.goals.find(g=>/apport/i.test(g.name)),y=+TODAY().slice(0,4)+1;
+ const b1=add(null,{title:'Patrimoine & immobilier',emoji:'🏡',notes:'Long terme et personnel : le salaire finance l\'apport, puis les loyers remboursent les crédits.'});
+ add(b1,{title:'Décrocher le CDI',emoji:'💼',metric:'steps',steps:stp(['Signer le CDI','Valider la période d\'essai','Garder 3 bulletins de salaire et le contrat'])});
+ add(b1,{title:'Constituer l\'apport',emoji:'💰',metric:ap?'goal':'manual',goalId:ap?ap.id:'',target:15000,current:0});
+ add(b1,{title:'Obtenir le crédit immobilier',emoji:'🏦',metric:'steps',steps:stp(['Calculer ma capacité d\'emprunt (onglet Crédits)','Préparer le dossier banque','Comparer 2 ou 3 banques (ou un courtier)','Obtenir un accord de principe','Signer l\'offre de prêt','Enregistrer le crédit dans l\'app'])});
+ add(b1,{title:'Acheter et rénover le bien',emoji:'🔨',metric:S.projects[0]?'project':'steps',projId:S.projects[0]?S.projects[0].id:'',projSt:4,steps:stp(['Trouver le bien','Faire chiffrer les travaux','Signer l\'acte','Recruter les artisans','Réceptionner les travaux'])});
+ add(b1,{title:'Bien loué et rentable',emoji:'🔑',metric:'steps',steps:stp(['Trouver un locataire','Ajouter le loyer en revenu régulier (catégorie « Loyers perçus »)','Vérifier un cash-flow positif'])});
+ add(b1,{title:'Apport et crédit voiture',emoji:'🚗',metric:'manual',target:3000,current:0,notes:'Montant à ajuster, ou lie un objectif d\'épargne.'});
+ add(b1,{title:'Les loyers remboursent l\'immobilier et la voiture',emoji:'♻️',metric:'coverage'});
+ const b2=add(null,{title:'Investissements',emoji:'📈',seq:false,notes:'Investir régulièrement, répartir le portefeuille, se fixer un objectif par année.'});
+ add(b2,{title:'Investir chaque mois',emoji:'📅',metric:'invest',target:200,notes:'Montant à ajuster. Compte les entrées crypto et les virements vers un compte courtier ou une plateforme.'});
+ add(b2,{title:'Répartir le portefeuille',emoji:'🧩',metric:'alloc',notes:'Répartition à définir toi-même.',alloc:[{name:'ETF',pct:25,amount:''},{name:'Actions à dividendes',pct:25,amount:''},{name:'Crypto',pct:25,amount:''},{name:'Obligations / fonds euros',pct:25,amount:''}]});
+ const ya=add(b2,{title:'Objectifs annuels',emoji:'🎯',seq:true});
+ add(ya,{title:'Objectif '+y,emoji:'📆',metric:'portfolio',target:3000,deadline:y+'-12-31',notes:'Montant à ajuster.'});add(ya,{title:'Objectif '+(y+1),emoji:'📆',metric:'portfolio',target:7000,deadline:(y+1)+'-12-31',notes:'Montant à ajuster.'});
+ const b3=add(null,{title:'Pro & holding',emoji:'🏢',notes:'Une micro-entreprise propre aujourd\'hui, une holding demain.'});
+ add(b3,{title:'Micro-entreprise propre',emoji:'🧾',metric:'steps',steps:stp(TODOS.slice(1,5))});
+ add(b3,{title:'Chiffre d\'affaires de l\'année',emoji:'💹',metric:'ca',target:12000,notes:'Montant à ajuster.'});
+ add(b3,{title:'Créer la holding',emoji:'🏛️',metric:'steps',steps:stp(['RDV avec un expert-comptable','Choisir la structure (holding + société opérationnelle)','Ouvrir le compte bancaire de la holding','Immatriculer la société'])});
+ S.plan.nodes=N}
 /* ---- Pro & Invest ---- */
 function vPro(){const b={micro:proMicro,crypto:proCrypto,immo:proImmo,todo:proTodo}[ui.pv]();
  return`<div class="hdr light"><div class="top"><h1>Pro & Invest</h1>${avatar()}</div><div class="chips" style="margin-top:12px">${[['micro','💼 Micro-entreprise'],['crypto','₿ Crypto'],['immo','🏡 Immobilier'],['todo','✅ Démarches']].map(([k,l])=>`<button class="chip ${ui.pv===k?'on':''}" data-act="pv" data-k="${k}">${l}</button>`).join('')}</div></div><div class="wrap nolift">${b}</div>`}
@@ -532,8 +622,8 @@ function cryptoInSheet(){sheet('Entrée en crypto',F('Origine',`<select name="sr
  `<div class="fr">${F('Crypto',I('asset','USDC','text','required'))}${F('Quantité reçue',I('qty',''))}</div><div class="fr">${F('Valeur en € à la réception',I('eur',''))}${F('Date',I('date',TODAY(),'date'))}</div>`+F('Client / libellé',I('label','','text','placeholder="ex. client, coaching décembre"'))+F('Compte débité (si achat)',`<select name="acc"><option value="">—</option>${accOpts('')}</select>`)+
  `<div class="note">Un revenu payé en crypto se déclare à sa <b>valeur en euros le jour de la réception</b>. Cette valeur devient aussi ton prix d'acquisition pour le calcul des plus-values.</div>`,
  d=>{const q=num(d.qty),e=num(d.eur),A=(d.asset||'').toUpperCase();if(!q||!A)return false;
-  if(d.src==='transfert'){S.acq.push({id:uid(),date:d.date,asset:A,qty:q,eur:e,source:d.label||'Transfert'})}
-  else if(d.src==='achat'){S.acq.push({id:uid(),date:d.date,asset:A,qty:q,eur:e,source:d.label||'Achat'});if(d.acc)S.tx.push({id:uid(),type:'invest',date:d.date,amount:-e,accountId:d.acc,label:'Achat '+A})}
+  if(d.src==='transfert'){S.acq.push({id:uid(),date:d.date,asset:A,qty:q,eur:e,source:d.label||'Transfert',kind:'transfert'})}
+  else if(d.src==='achat'){S.acq.push({id:uid(),date:d.date,asset:A,qty:q,eur:e,source:d.label||'Achat',kind:'achat'});if(d.acc)S.tx.push({id:uid(),type:'invest',date:d.date,amount:-e,accountId:d.acc,label:'Achat '+A})}
   else{const tid=uid();S.tx.push({id:tid,date:d.date,label:d.label||cat(d.src).name,amount:e,catId:d.src,scope:cat(d.src).scope||'perso',inCrypto:true,asset:A,qty:q});S.acq.push({id:uid(),date:d.date,asset:A,qty:q,eur:e,source:d.label||cat(d.src).name,txId:tid})}
   if(!S.prices[A]&&q)S.prices[A]=e/q})}
 function cessionSheet(){const H=holdings();if(!H.length){info('Aucun actif crypto pour l\'instant.');return}
@@ -564,6 +654,14 @@ function demo(){S=fresh();const t=TODAY(),ym=ymOf(t);const d=n=>ym+'-'+pad(Math.
 
 /* ============ Actions ============ */
 const A={
+ pTpl:()=>{planTemplate();commit()},pAddRoot:()=>{close();pSheet({emoji:'🌿',metric:'none',seq:true},null)},
+ pAddChild:d=>{close();pSheet({emoji:'',metric:'steps',seq:true},d.id)},
+ pAddNext:d=>{const n=S.plan.nodes.find(x=>x.id===d.id);close();pSheet({emoji:'',metric:'steps',seq:true,ord:n.ord+.5},n.parentId)},
+ pEdit:d=>pSheet(S.plan.nodes.find(x=>x.id===d.id)),pToggle:d=>{ui.popen[d.id]=!+d.o;render()},
+ pStep:d=>{const n=S.plan.nodes.find(x=>x.id===d.id);n.steps[+d.i].done=!n.steps[+d.i].done;commit()},
+ pDel:d=>ask('Supprimer cette étape et tout ce qu\'elle contient ?',()=>{const del=id=>{for(const k of pkids(id))del(k.id);S.plan.nodes=S.plan.nodes.filter(x=>x.id!==id)};del(d.id);commit()}),
+ pRowSt:()=>{const L=$('#stl');L.insertAdjacentHTML('beforeend',stRow(L.querySelectorAll('[name^="sx_t"]').length,{text:''}))},
+ pRowAl:()=>{const L=$('#all');L.insertAdjacentHTML('beforeend',alRow(L.querySelectorAll('[name^="al_n"]').length,{name:'',pct:'',amount:''}))},
  tab:d=>{ui.tab=d.k;if(d.pv)ui.pv=d.pv;scrollTo(0,0);render()},bv:d=>{ui.bv=d.k;render()},pr:d=>{ui.pr=d.k;render()},ov:d=>{ui.ov=d.k;render();capCalc()},pv:d=>{ui.pv=d.k;render()},af:d=>{ui.af=d.k;render()},
  mon:d=>{ui.month=addM(ui.month,+d.d);ui.sel=null;render()},yr:d=>{ui.year+=+d.d;render()},day:d=>{ui.sel=ui.sel===d.d?null:d.d;render()},
  close,quick:quickSheet,settings:settingsSheet,
