@@ -73,6 +73,21 @@ input,select,textarea{font:inherit;color:inherit}
 .nav button.on{color:var(--ink)}
 .nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fab{position:fixed;bottom:84px;right:max(18px,calc(50% - 212px));width:56px;height:56px;border-radius:50%;background:var(--ink);color:#fff;font-size:28px;box-shadow:0 6px 18px #0003;z-index:19}
+.nav button{flex:1;min-width:0;white-space:nowrap;letter-spacing:-.3px;font-size:9.5px}
+.pgrid{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding-left:20px}
+.pax{position:absolute;left:0;top:0;bottom:0;width:20px}.pax span{position:absolute;left:0;font-size:9px;color:var(--mut);transform:translateY(-50%)}
+.pcol{display:flex;flex-direction:column;padding:0;min-width:0}.pcol .ph{height:22px;font-size:10px;color:var(--mut);line-height:1.05}.pcol .ph b{display:block;font-size:11px;color:var(--ink)}
+.pcol.today .ph b{color:var(--g2)}.pcol.today .pbody{outline:1.5px solid var(--g2)}
+.pbody{position:relative;width:100%;background:#f5f7f6;border-radius:8px;overflow:hidden}
+.pbody i{position:absolute;left:0;right:0;display:block}.pbody .pl{height:1px;background:#e4e9e6}
+.pbody .pf{background:repeating-linear-gradient(135deg,#d7f0e1 0 4px,#ecf8f1 4px 8px)}
+.pbody .pb{left:3px;right:3px;border-radius:4px;opacity:.95}.pbody .pw{left:0;right:0;border-radius:0;background:#c9d1cd;opacity:1}
+.pk{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.pkf{background:repeating-linear-gradient(135deg,#bfe6cf 0 3px,#ecf8f1 3px 6px)}
+.pfree{background:#f2fbf6;border-radius:12px;padding-left:6px!important;padding-right:6px!important;border:1.5px dashed #9fd9b8!important;margin:4px 0}
+.chip.pfc{background:#e3f4ea;color:#14603d}
+.pnow{border:2px solid var(--g2)}
+.pdays{display:flex;gap:4px}.pdays label{flex:1}.pdays input{display:none}.pdays span{display:block;text-align:center;padding:10px 0;border-radius:10px;background:#eef1ef;font-size:13px;font-weight:600}
+.pdays input:checked+span{background:var(--g);color:#fff}
 .donut{position:relative;margin:0 auto}.donut svg{width:100%;height:100%}
 .dc{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -189,7 +204,8 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const occ=(r,ym)=>ym+'-'+pad(Math.min(r.day||1,dim(ym)));
 const grad=c=>`linear-gradient(135deg,${c})`;
 
-function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{},plan:{nodes:[]},lastExport:'',decl:{},payKeys:{},cardMap:{}}}
+const PCATS=[{id:'trading',name:'Trading',emoji:'📈',color:'#2f6fd6'},{id:'groupes',name:'Gestion des groupes',emoji:'💬',color:'#8a4fd1'},{id:'perso',name:'Perso / sorties',emoji:'🎉',color:'#e08a1e'},{id:'romy',name:'Temps avec Romy',emoji:'❤️',color:'#d9467a'},{id:'sport',name:'Sport',emoji:'🏋️',color:'#1d9a63'},{id:'autre',name:'Autre',emoji:'📌',color:'#6b7a74'}];
+function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{},plan:{nodes:[]},lastExport:'',decl:{},payKeys:{},cardMap:{},planning:pFresh()}}
 function norm(s){const f=fresh();for(const k in f)if(s[k]===undefined)s[k]=f[k];for(const c of CATS)if(!s.cats.find(x=>x.id===c.id))s.cats.push({...c});return s}
 function load(){try{const s=JSON.parse(LS.get());if(s&&s.v)return norm(s)}catch(e){}return fresh()}
 let S=load();
@@ -300,12 +316,12 @@ function line(vals,h=150,marks=[]){const n=vals.length,W=300,mn=Math.min(0,...va
  return`<svg viewBox="0 0 ${W} ${h}" width="100%" height="${h}" style="display:block;overflow:visible">${yr.join('')}<path d="${p} L${W} ${h-18} L0 ${h-18}Z" fill="#2b7a5f22"/><path d="${p}" fill="none" stroke="#2b7a5f" stroke-width="2.2"/>${M}</svg>`}
 
 /* ============ Rendu ============ */
-const ICONS={accueil:'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',patrimoine:'M12 3l8 8-8 10-8-10z',budget:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',activite:'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',objectifs:'M12 3a9 9 0 1 0 .01 0M12 7a5 5 0 1 0 .01 0M12 11.5a.5.5 0 1 0 .01 0',pro:'M4 20V11M10 20V5M16 20v-6M2 20h20M20 4l-5 5-3-3-4 4'};
-const TABS=[['accueil','Accueil'],['patrimoine','Patrimoine'],['budget','Budget'],['activite','Activité'],['objectifs','Objectifs'],['pro','Pro & Invest']];
+const ICONS={accueil:'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',patrimoine:'M12 3l8 8-8 10-8-10z',budget:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',activite:'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',objectifs:'M12 3a9 9 0 1 0 .01 0M12 7a5 5 0 1 0 .01 0M12 11.5a.5.5 0 1 0 .01 0',planning:'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2',pro:'M4 20V11M10 20V5M16 20v-6M2 20h20M20 4l-5 5-3-3-4 4'};
+const TABS=[['accueil','Accueil'],['patrimoine','Patrimoine'],['budget','Budget'],['activite','Activité'],['objectifs','Objectifs'],['planning','Planning'],['pro','Pro & Invest']];
 function render(){const app=$('#app');
  if(!S.onboarded&&!ui.wz){app.innerHTML=welcome();return}
  if(ui.wz){app.innerHTML=wizard();return}
- const v={accueil:vAccueil,patrimoine:vPatrimoine,budget:vBudget,activite:vActivite,objectifs:vObjectifs,pro:vPro}[ui.tab]();
+ const v={accueil:vAccueil,patrimoine:vPatrimoine,budget:vBudget,activite:vActivite,objectifs:vObjectifs,planning:vPlanning,pro:vPro}[ui.tab]();
  app.innerHTML=v+`<button class="fab" data-act="quick">+</button><nav class="nav">${TABS.map(([k,l])=>`<button data-act="tab" data-k="${k}" class="${ui.tab===k?'on':''}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${l}</button>`).join('')}</nav>`;capCalc()}
 const avatar=()=>`<button class="av" data-act="settings" title="Réglages">⚙︎</button>`;
 
@@ -638,6 +654,97 @@ function wzFinish(){const w=ui.wz;const t=TODAY();
  S.onboarded=true;ui.wz=null;ui.tab='budget';ui.bv='bud';commit()}
 
 /* ============ Feuilles (formulaires) ============ */
+/* ===== Planning : semaine, CDI, blocs de temps ===== */
+const WDAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+/* blocks : {id,title,catId,rep:'week'|'once',days:[1..7],date,start,end,note,skip:[dates],remind:null|minutes avant (notifications à venir)} */
+function pFresh(){return{work:{days:[1,2,3,4,5],start:'10:00',end:'19:00',bStart:'13:00',bEnd:'14:00',remind:null},range:{start:'07:00',end:'23:30'},minFree:30,cats:JSON.parse(JSON.stringify(PCATS)),blocks:[]}}
+function pNorm(){const f=pFresh();if(!S.planning)S.planning=f;const P=S.planning;for(const k in f)if(P[k]===undefined)P[k]=f[k];for(const k in f.work)if(P.work[k]===undefined)P.work[k]=f.work[k];for(const c of PCATS)if(!P.cats.find(x=>x.id===c.id)&&c.id==='autre')P.cats.push({...c});return P}
+const tm=s=>{const[h,m]=String(s||'0:0').split(':');return(+h||0)*60+(+m||0)};
+const hm=n=>pad(Math.floor(n/60)%24)+':'+pad(n%60);
+const hdur=n=>{const h=Math.floor(n/60),m=Math.round(n%60);return h?h+' h'+(m?' '+pad(m):''):m+' min'};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const wdOf=s=>pd(s).getDay()||7;
+const monOf=s=>addD(s,1-wdOf(s));
+const pcat=id=>S.planning.cats.find(c=>c.id===id)||S.planning.cats.find(c=>c.id==='autre')||PCATS[5];
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+function pItems(date){const P=S.planning,w=P.work,wd=wdOf(date),L=[];
+ if(w.days.includes(wd)){const s=tm(w.start),e=tm(w.end),bs=tm(w.bStart),be=tm(w.bEnd);
+  if(w.bStart&&w.bEnd&&bs>s&&be<e&&be>bs){L.push({s,e:bs,work:1},{s:be,e,work:1})}else L.push({s,e,work:1})}
+ for(const b of P.blocks){const on=b.rep==='once'?b.date===date:(b.days||[]).includes(wd)&&!(b.skip||[]).includes(date)&&(!b.from||date>=b.from);
+  if(on){const s=tm(b.start);let e=tm(b.end);if(e<=s)e=24*60;L.push({s,e,b})}}
+ return L.sort((a,b)=>a.s-b.s||(a.work?-1:1))}
+function pFree(date,L){const P=S.planning;let cur=tm(P.range.start);const end=tm(P.range.end),out=[];
+ for(const x of L){if(x.s>cur)out.push({s:cur,e:Math.min(x.s,end)});cur=Math.max(cur,x.e)}
+ if(end>cur)out.push({s:cur,e:end});return out.filter(f=>f.e-f.s>=(+P.minFree||30))}
+function pWeek(mon){const tot={},days=[];let work=0,free=0;
+ for(let i=0;i<7;i++){const d=addD(mon,i),L=pItems(d),F=pFree(d,L);days.push({d,L,F});
+  for(const x of L){const m=x.e-x.s;if(x.work)work+=m;else tot[x.b.catId]=(tot[x.b.catId]||0)+m}
+  for(const f of F)free+=f.e-f.s}
+ return{tot,days,work,free}}
+const dLong=s=>pd(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const dShort=s=>pd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+function pRow(x,date){if(x.free)return`<button class="li pfree" data-act="pbNew" data-date="${date}" data-s="${hm(x.s)}" data-e="${hm(x.e)}" style="width:100%;text-align:left"><div class="ic" style="background:#e3f4ea">🟢</div><div class="sp"><div class="t">Créneau libre · ${hdur(x.e-x.s)}</div><div class="s">${hm(x.s)} – ${hm(x.e)} · touche pour placer une activité</div></div><span style="color:var(--green);font-size:22px">＋</span></button>`;
+ if(x.work){const w=S.planning.work;return`<button class="li" data-act="pWork" style="width:100%;text-align:left"><div class="ic" style="background:#e8ecea">💼</div><div class="sp"><div class="t">CDI</div><div class="s">${hm(x.s)} – ${hm(x.e)} · ${hdur(x.e-x.s)}</div></div></button>`}
+ const c=pcat(x.b.catId);return`<button class="li" data-act="pbEdit" data-id="${x.b.id}" data-date="${date}" style="width:100%;text-align:left"><div class="ic" style="background:${c.color}22">${c.emoji}</div><div class="sp"><div class="t">${esc(x.b.title||c.name)}</div><div class="s">${hm(x.s)} – ${hm(x.e)} · <span style="color:${c.color};font-weight:600">${esc(c.name)}</span>${x.b.rep==='once'?'':' · chaque semaine'}${x.b.note?' · '+esc(x.b.note):''}</div></div><span class="amt">${hdur(x.e-x.s)}</span></button>`}
+function vPlanning(){pNorm();if(!ui.pday)ui.pday=TODAY();if(!ui.pw)ui.pw='day';
+ const b={day:plDay,week:plWeek,cfg:plCfg}[ui.pw]();
+ return`<div class="hdr light"><div class="top"><h1>Planning</h1>${avatar()}</div><div class="seg dark">${[['day','☀️ Jour'],['week','🗓️ Semaine'],['cfg','⚙️ Réglages']].map(([k,l])=>`<button data-act="pw" data-k="${k}" class="${ui.pw===k?'on':''}">${l}</button>`).join('')}</div></div><div class="wrap nolift">${b}</div>`}
+function plDay(){const d=ui.pday,isT=d===TODAY(),L=pItems(d),F=pFree(d,L).map(f=>({...f,free:1}));
+ const all=[...L,...F].sort((a,b)=>a.s-b.s);const n=nowMin();
+ let head='',list=all;
+ if(isT){const cur=L.filter(x=>x.s<=n&&x.e>n).sort((a,b)=>(a.work?1:0)-(b.work?1:0))[0]||F.find(f=>f.s<=n&&f.e>n);
+  head=`<div class="card pnow"><div class="mut" style="font-weight:700;letter-spacing:.3px">MAINTENANT · ${hm(n)}</div>${cur?pRow(cur,d)+`<div class="bar"><i style="width:${Math.round((n-cur.s)/(cur.e-cur.s)*100)}%;background:${cur.free?'var(--green)':cur.work?'#9aa6a0':pcat(cur.b.catId).color}"></i></div><div class="mut" style="margin-top:6px">Encore ${hdur(cur.e-n)} (jusqu'à ${hm(cur.e)})</div>`:`<p class="mut" style="margin:6px 0 0">Rien de prévu en ce moment.</p>`}</div>`;
+  list=all.filter(x=>x!==cur&&x.e>n)}
+ return`<div class="mnav" style="margin:4px 0 10px"><button data-act="pDay" data-d="-1">‹</button><b style="font-size:16px;min-width:200px;text-transform:none">${isT?'Aujourd\'hui':esc(dLong(d))}</b><button data-act="pDay" data-d="1">›</button></div>
+ ${isT?'':`<div style="text-align:center;margin:-4px 0 10px"><button class="chip" data-act="pDay" data-d="0">Revenir à aujourd'hui</button></div>`}
+ ${head}<div class="card"><h3>${isT?'Ensuite':'Programme'}</h3>${list.length?list.map(x=>pRow(x,d)).join(''):'<p class="mut" style="margin:0">Plus rien de prévu aujourd\'hui.</p>'}</div>
+ <button class="btn" data-act="pbNew" data-date="${d}">＋ Ajouter un bloc</button>`}
+function plWeek(){if(!ui.pmon)ui.pmon=monOf(TODAY());const mon=ui.pmon,W=pWeek(mon),P=S.planning;
+ const r0=tm(P.range.start),r1=tm(P.range.end),span=Math.max(60,r1-r0),H=300,y=m=>Math.round((Math.min(Math.max(m,r0),r1)-r0)/span*H);
+ const hours=[];for(let h=Math.ceil(r0/60);h*60<=r1;h+=3)hours.push(h);
+ const grid=`<div class="pgrid" style="height:${H+22}px"><div class="pax">${hours.map(h=>`<span style="top:${y(h*60)+22}px">${h}h</span>`).join('')}</div>${W.days.map(({d,L,F})=>`<button class="pcol ${d===TODAY()?'today':''}" data-act="pOpen" data-date="${d}"><div class="ph">${WDAYS[wdOf(d)-1]}<b>${pd(d).getDate()}</b></div><div class="pbody" style="height:${H}px">${hours.map(h=>`<i class="pl" style="top:${y(h*60)}px"></i>`).join('')}${F.map(f=>`<i class="pf" style="top:${y(f.s)}px;height:${y(f.e)-y(f.s)}px"></i>`).join('')}${L.map(x=>`<i class="pb ${x.work?'pw':''}" style="top:${y(x.s)}px;height:${Math.max(2,y(x.e)-y(x.s))}px;${x.work?'':'background:'+pcat(x.b.catId).color}"></i>`).join('')}</div></button>`).join('')}</div>`;
+ const cats=P.cats.map(c=>({c,m:W.tot[c.id]||0})).filter(o=>o.m).sort((a,b)=>b.m-a.m);const mx=Math.max(1,...cats.map(o=>o.m),W.work);
+ return`<div class="mnav" style="margin:4px 0 10px"><button data-act="pWk" data-d="-1">‹</button><b style="font-size:16px;min-width:200px;text-transform:none">Semaine du ${dShort(mon)}</b><button data-act="pWk" data-d="1">›</button></div>
+ <div class="card" style="padding:12px 10px">${grid}<div class="row mut" style="gap:12px;margin-top:8px;flex-wrap:wrap"><span><i class="pk" style="background:#c9d1cd"></i>CDI</span><span><i class="pk pkf"></i>Libre</span><span>Touche un jour pour le détail</span></div></div>
+ <div class="card"><h3>Heures de la semaine</h3>
+ <div class="li"><div class="ic" style="background:#e8ecea">💼</div><div class="sp"><div class="t">CDI</div><div class="bar"><i style="width:${W.work/mx*100}%;background:#9aa6a0"></i></div></div><span class="amt">${hdur(W.work)}</span></div>
+ ${cats.map(({c,m})=>`<div class="li"><div class="ic" style="background:${c.color}22">${c.emoji}</div><div class="sp"><div class="t">${esc(c.name)}</div><div class="bar"><i style="width:${m/mx*100}%;background:${c.color}"></i></div></div><span class="amt">${hdur(m)}</span></div>`).join('')||'<p class="mut" style="margin:8px 0">Aucun bloc cette semaine.</p>'}
+ <div class="li"><div class="ic" style="background:#e3f4ea">🟢</div><div class="sp"><div class="t">Libre hors CDI</div><div class="s">créneaux d'au moins ${P.minFree} min entre ${P.range.start} et ${P.range.end}</div></div><span class="amt pos">${hdur(W.free)}</span></div></div>
+ <div class="card"><h3>Créneaux libres</h3>${W.days.map(({d,F})=>F.length?`<div style="margin:8px 0"><div class="mut" style="font-weight:700;text-transform:capitalize">${esc(dLong(d))}</div><div class="chips" style="flex-wrap:wrap;margin-top:6px">${F.map(f=>`<button class="chip pfc" data-act="pbNew" data-date="${d}" data-s="${hm(f.s)}" data-e="${hm(f.e)}">${hm(f.s)}–${hm(f.e)}</button>`).join('')}</div></div>`:'').join('')}</div>
+ <button class="btn" data-act="pbNew" data-date="${mon<=TODAY()&&TODAY()<=addD(mon,6)?TODAY():mon}">＋ Ajouter un bloc</button>`}
+function plCfg(){const P=S.planning,w=P.work;
+ return`<div class="card"><h3>💼 Horaires du CDI</h3><div class="li"><div class="sp"><div class="t">${w.days.map(i=>WDAYS[i-1]).join(', ')||'Aucun jour'}</div><div class="s">${w.start} – ${w.end}${w.bStart&&w.bEnd?` · pause ${w.bStart} – ${w.bEnd}`:' · sans pause'}</div></div><button class="btn sm ghost" data-act="pWork">Modifier</button></div></div>
+ <div class="card"><h3>🏷️ Catégories</h3>${P.cats.map(c=>`<button class="li" data-act="pCat" data-id="${c.id}" style="width:100%;text-align:left"><div class="ic" style="background:${c.color}22">${c.emoji}</div><div class="sp"><div class="t">${esc(c.name)}</div><div class="s">${P.blocks.filter(b=>b.catId===c.id).length} bloc(s)</div></div><i class="pk" style="background:${c.color};width:14px;height:14px"></i></button>`).join('')}
+ <button class="btn sm ghost" style="margin-top:10px" data-act="pCat">＋ Nouvelle catégorie</button></div>
+ <div class="card"><h3>🗂️ Blocs enregistrés</h3>${P.blocks.length?P.blocks.slice().sort((a,b)=>tm(a.start)-tm(b.start)).map(b=>{const c=pcat(b.catId);return`<button class="li" data-act="pbEdit" data-id="${b.id}" style="width:100%;text-align:left"><div class="ic" style="background:${c.color}22">${c.emoji}</div><div class="sp"><div class="t">${esc(b.title||c.name)}</div><div class="s">${b.rep==='once'?esc(dShort(b.date)):(b.days||[]).map(i=>WDAYS[i-1]).join(' ')} · ${b.start} – ${b.end}</div></div></button>`}).join(''):'<p class="mut" style="margin:0">Aucun bloc pour l\'instant.</p>'}</div>`}
+const dayBoxes=(sel,pre)=>`<div class="pdays">${WDAYS.map((l,i)=>`<label><input type="checkbox" name="${pre}${i+1}" ${sel.includes(i+1)?'checked':''}><span>${l}</span></label>`).join('')}</div>`;
+const T=(n,v)=>I(n,v,'time','required');
+function pbSheet(b,date){const P=pNorm(),isNew=!b;date=date||TODAY();
+ b=b||{title:'',catId:P.cats[0].id,rep:'week',days:[wdOf(date)],date,start:'19:30',end:'21:00',note:''};
+ sheet(isNew?'Nouveau bloc':'Modifier le bloc',`<div id="pbf">${F('Titre (facultatif)',I('title',b.title,'text','placeholder="ex. Session New York"'))}
+ ${F('Catégorie',`<select name="catId">${opt(P.cats.map(c=>[c.id,c.emoji+' '+c.name]),b.catId)}</select>`)}
+ <div class="fr">${F('Début',T('start',b.start))}${F('Fin',T('end',b.end))}</div>
+ ${F('Répétition',`<select name="rep">${opt([['week','Chaque semaine'],['once','Une seule fois']],b.rep)}</select>`)}
+ <div data-rep="week" style="${b.rep==='once'?'display:none':''}">${F('Jours',dayBoxes(b.days||[],'d'))}</div>
+ <div data-rep="once" style="${b.rep==='once'?'':'display:none'}">${F('Date',I('date',b.date||date,'date'))}</div>
+ ${F('Note',I('note',b.note))}</div>`,d=>{const days=[1,2,3,4,5,6,7].filter(i=>d['d'+i]);
+  if(tm(d.end)===tm(d.start)){info('La fin doit être différente du début.');return false}
+  if(d.rep==='week'&&!days.length){info('Choisis au moins un jour.');return false}
+  const o=isNew?{id:uid(),skip:[],remind:null,created:TODAY()}:b;Object.assign(o,{title:d.title.trim(),catId:d.catId,rep:d.rep,days,date:d.rep==='once'?(d.date||date):'',start:d.start,end:d.end,note:d.note.trim()});
+  if(isNew)P.blocks.push(o)},
+ isNew?'':`${b.rep==='week'?`<button type="button" class="btn ghost" style="margin-top:8px" data-act="pbSkip" data-id="${b.id}" data-date="${esc(ui.pskip||'')}">Pas cette fois (${esc(dShort(ui.pskip||TODAY()))})</button>`:''}<button type="button" class="btn red" style="margin-top:8px" data-act="pbDel" data-id="${b.id}">Supprimer</button>`)}
+function pWorkSheet(){const w=pNorm().work,P=S.planning;
+ sheet('Horaires du CDI',`${F('Jours travaillés',dayBoxes(w.days,'w'))}<div class="fr">${F('Arrivée',T('start',w.start))}${F('Départ',T('end',w.end))}</div>
+ <div class="fr">${F('Pause : début',I('bStart',w.bStart,'time'))}${F('Pause : fin',I('bEnd',w.bEnd,'time'))}</div><p class="mut" style="margin:-4px 0 12px">Vide les deux champs de pause pour une journée continue.</p>
+ <div class="fr">${F('Journée de',T('rs',P.range.start))}${F('à',T('re',P.range.end))}</div>${F('Créneau libre minimum (min)',I('minFree',P.minFree,'text','inputmode="numeric"'))}`,d=>{
+  if(tm(d.end)<=tm(d.start)){info('Le départ doit être après l\'arrivée.');return false}
+  Object.assign(w,{days:[1,2,3,4,5,6,7].filter(i=>d['w'+i]),start:d.start,end:d.end,bStart:d.bStart,bEnd:d.bEnd});
+  P.range={start:d.rs,end:d.re};P.minFree=Math.max(5,Math.round(num(d.minFree))||30)})}
+function pCatSheet(c){const P=pNorm(),isNew=!c;c=c||{name:'',emoji:'⭐',color:'#2b7a5f'};
+ sheet(isNew?'Nouvelle catégorie':'Modifier la catégorie',`${F('Nom',I('name',c.name,'text','required'))}<div class="fr">${F('Emoji',I('emoji',c.emoji))}${F('Couleur',I('color',c.color,'color','style="height:48px;padding:4px"'))}</div>`,d=>{
+  if(!d.name.trim()){info('Donne un nom à la catégorie.');return false}
+  const o=isNew?{id:uid()}:c;Object.assign(o,{name:d.name.trim(),emoji:d.emoji.trim()||'⭐',color:d.color});if(isNew)P.cats.push(o)},
+ isNew||c.id==='autre'?'':`<button type="button" class="btn red" style="margin-top:8px" data-act="pCatDel" data-id="${c.id}">Supprimer</button>`)}
 function sheet(title,body,onSubmit,extra=''){const el=$('#sheet');el.innerHTML=`<div class="ov" data-act="close"></div><form class="sh" novalidate><button type="button" class="x" data-act="close">✕</button><h3>${title}</h3>${body}${onSubmit?`<button class="btn" type="submit">Enregistrer</button>`:''}${extra}</form>`;el.classList.add('on');
  const f=el.querySelector('form');f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));if(onSubmit&&onSubmit(d,f)!==false){close();commit()}};return f}
 function close(){$('#sheet').classList.remove('on');$('#sheet').innerHTML=''}
@@ -723,6 +830,14 @@ function demo(){S=fresh();const t=TODAY(),ym=ymOf(t);const d=n=>ym+'-'+pad(Math.
 
 /* ============ Actions ============ */
 const A={
+ pw:d=>{ui.pw=d.k;render()},pDay:d=>{ui.pday=+d.d?addD(ui.pday||TODAY(),+d.d):TODAY();render()},pWk:d=>{ui.pmon=addD(ui.pmon,7*d.d);render()},
+ pOpen:d=>{ui.pday=d.date;ui.pw='day';scrollTo(0,0);render()},
+ pbNew:d=>{pbSheet(null,d.date);if(d.s){const f=$('#pbf');f.querySelector('[name=start]').value=d.s;const e=Math.min(tm(d.e),tm(d.s)+90);f.querySelector('[name=end]').value=hm(e)}},
+ pbEdit:d=>{ui.pskip=d.date||'';pbSheet(S.planning.blocks.find(b=>b.id===d.id))},
+ pbSkip:d=>{const b=S.planning.blocks.find(x=>x.id===d.id);(b.skip=b.skip||[]).push(d.date||TODAY());close();commit()},
+ pbDel:d=>ask('Supprimer ce bloc (toutes ses occurrences) ?',()=>{S.planning.blocks=S.planning.blocks.filter(b=>b.id!==d.id);commit()}),
+ pWork:()=>pWorkSheet(),pCat:d=>pCatSheet(d.id?S.planning.cats.find(c=>c.id===d.id):null),
+ pCatDel:d=>ask('Supprimer cette catégorie ? Ses blocs passeront dans « Autre ».',()=>{const P=S.planning;for(const b of P.blocks)if(b.catId===d.id)b.catId='autre';P.cats=P.cats.filter(c=>c.id!==d.id);commit()}),
  pTpl:()=>{planTemplate();commit()},pAddRoot:()=>{close();pSheet({emoji:'🌿',metric:'none',seq:true},null)},
  pAddChild:d=>{close();pSheet({emoji:'',metric:'steps',seq:true},d.id)},
  pAddNext:d=>{const n=S.plan.nodes.find(x=>x.id===d.id);close();pSheet({emoji:'',metric:'steps',seq:true,ord:n.ord+.5},n.parentId)},
@@ -733,7 +848,7 @@ const A={
  pRowAl:()=>{const L=$('#all');L.insertAdjacentHTML('beforeend',alRow(L.querySelectorAll('[name^="al_n"]').length,{name:'',pct:'',amount:''}))},
  uDecl:d=>{S.decl[d.p]=1;commit()},tab:d=>{ui.tab=d.k;if(d.pv)ui.pv=d.pv;if(d.ov)ui.ov=d.ov;scrollTo(0,0);render()},bv:d=>{ui.bv=d.k;render()},pr:d=>{ui.pr=d.k;render()},ov:d=>{ui.ov=d.k;render();capCalc()},pv:d=>{ui.pv=d.k;render()},af:d=>{ui.af=d.k;render()},
  mon:d=>{ui.month=addM(ui.month,+d.d);ui.sel=null;render()},yr:d=>{ui.year+=+d.d;render()},day:d=>{ui.sel=ui.sel===d.d?null:d.d;render()},
- close,payGuide:payGuide,payImport:()=>{if(needAcc())return;const i=document.createElement('input');i.type='file';i.accept='.txt,.csv,text/plain';i.onchange=()=>{const r=new FileReader();r.onload=()=>{const R=ingestPays(parsePayText(String(r.result)));persist();render();payReport(R)};r.readAsText(i.files[0])};i.click()},quick:quickSheet,settings:settingsSheet,
+ close,payGuide:payGuide,payImport:()=>{if(needAcc())return;const i=document.createElement('input');i.type='file';i.accept='.txt,.csv,text/plain';i.onchange=()=>{const r=new FileReader();r.onload=()=>{const R=ingestPays(parsePayText(String(r.result)));persist();render();payReport(R)};r.readAsText(i.files[0])};i.click()},quick:()=>ui.tab==='planning'?pbSheet(null,ui.pw==='day'?ui.pday:null):quickSheet(),settings:settingsSheet,
  tx:d=>{close();txSheet(d.type,null,d.scope)},transfer:()=>{close();transferSheet()},cryptoIn:()=>{close();cryptoInSheet()},cession:cessionSheet,rec:d=>{close();recSheet(d.type)},
  editTx:d=>{const t=S.tx.find(x=>x.id===d.id);if(!t)return;if(t.type==='transfer')return transferSheet(t);if(t.inCrypto||t.type){ask('Supprimer cette opération ?'+(t.inCrypto?' L\'entrée crypto liée sera aussi supprimée.':''),()=>{S.tx=S.tx.filter(x=>x.id!==t.id);S.acq=S.acq.filter(a=>a.txId!==t.id&&!(t.recId&&a.recId===t.recId&&a.date===t.date));commit()});return}txSheet(t.amount<0?'out':'in',t)},
  delTx:d=>ask('Supprimer cette opération ?',()=>{S.tx=S.tx.filter(x=>x.id!==d.id);commit()}),
@@ -772,7 +887,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='q'){ui
  if(t.dataset.wzi!==undefined){const x=ui.wz.incomes[+t.dataset.wzi];x[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;const T=$('#wzTot');if(T){const c=wzIn(ui.wz,1)-wzIn(ui.wz);T.innerHTML=eur0(wzIn(ui.wz,1))+(c?` <span class="mut">dont ${eur0(c)} en crypto</span>`:'')}}
  if(t.dataset.wzs){ui.wz.subs[t.dataset.wzs][t.dataset.f]=num(t.value)}
  if(t.closest('#capf'))capCalc();if(t.closest('#goalf'))goalCalc()});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.card){S.cardMap[t.dataset.card]=t.value;persist();return}if(t.dataset.wzi!==undefined&&ui.wz){const x=ui.wz.incomes[+t.dataset.wzi];x[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;if(t.tagName==='SELECT'||t.type==='checkbox')render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.name==='rep'&&t.closest('#pbf')){for(const x of $('#pbf').querySelectorAll('[data-rep]'))x.style.display=x.dataset.rep===t.value?'':'none';return}if(t.dataset.card){S.cardMap[t.dataset.card]=t.value;persist();return}if(t.dataset.wzi!==undefined&&ui.wz){const x=ui.wz.incomes[+t.dataset.wzi];x[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;if(t.tagName==='SELECT'||t.type==='checkbox')render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wzv'){e.preventDefault();A.wzNext()}});
 postRecurring();render();initDB();
 (()=>{const q=new URLSearchParams(location.search);if(!q.has('pay'))return;history.replaceState(null,'',location.pathname);if(!S.onboarded||!S.accounts.length)return;
