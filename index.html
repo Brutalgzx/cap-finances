@@ -687,8 +687,8 @@ function wzFinish(){const w=ui.wz;const t=TODAY();
 /* ===== Planning : semaine, CDI, blocs de temps ===== */
 const WDAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 /* blocks : {id,title,catId,rep:'week'|'once',days:[1..7],date,start,end,note,skip:[dates],remind:null|minutes avant (notifications à venir)} */
-function pFresh(){return{work:{days:[1,2,3,4,5],start:'10:00',end:'19:00',bStart:'13:00',bEnd:'14:00',remind:null},range:{start:'07:00',end:'23:30'},minFree:30,cats:JSON.parse(JSON.stringify(PCATS)),blocks:[]}}
-function pNorm(){const f=pFresh();if(!S.planning)S.planning=f;const P=S.planning;for(const k in f)if(P[k]===undefined)P[k]=f[k];for(const k in f.work)if(P.work[k]===undefined)P.work[k]=f.work[k];for(const c of PCATS)if(!P.cats.find(x=>x.id===c.id)&&c.id==='autre')P.cats.push({...c});return P}
+function pFresh(){return{work:{days:[1,2,3,4,5],start:'10:00',end:'18:48',bStart:'12:00',bEnd:'13:00',fri:'',remind:null},range:{start:'07:00',end:'23:30'},minFree:30,cats:JSON.parse(JSON.stringify(PCATS)),blocks:[]}}
+function pNorm(){const f=pFresh();if(!S.planning)S.planning=f;const P=S.planning;for(const k in f)if(P[k]===undefined)P[k]=f[k];for(const k in f.work)if(P.work[k]===undefined)P.work[k]=f.work[k];if(!P.v39){P.v39=1;const w=P.work;if(w.start==='10:00'&&w.end==='19:00'&&w.bStart==='13:00'&&w.bEnd==='14:00')Object.assign(w,{end:'18:48',bStart:'12:00',bEnd:'13:00',fri:''})}for(const c of PCATS)if(!P.cats.find(x=>x.id===c.id)&&c.id==='autre')P.cats.push({...c});return P}
 const tm=s=>{const[h,m]=String(s||'0:0').split(':');return(+h||0)*60+(+m||0)};
 const hm=n=>pad(Math.floor(n/60)%24)+':'+pad(n%60);
 const hdur=n=>{const h=Math.floor(n/60),m=Math.round(n%60);return h?h+' h'+(m?' '+pad(m):''):m+' min'};
@@ -698,7 +698,7 @@ const monOf=s=>addD(s,1-wdOf(s));
 const pcat=id=>S.planning.cats.find(c=>c.id===id)||S.planning.cats.find(c=>c.id==='autre')||PCATS[5];
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 function pItems(date){const P=S.planning,w=P.work,wd=wdOf(date),L=[];
- if(w.days.includes(wd)){const s=tm(w.start),e=tm(w.end),bs=tm(w.bStart),be=tm(w.bEnd);
+ if(w.days.includes(wd)){const s=tm(w.start),e=tm(wd===5&&w.fri?w.fri:w.end),bs=tm(w.bStart),be=tm(w.bEnd);
   if(w.bStart&&w.bEnd&&bs>s&&be<e&&be>bs){L.push({s,e:bs,work:1},{s:be,e,work:1})}else L.push({s,e,work:1})}
  for(const b of P.blocks){const on=b.rep==='once'?b.date===date:(b.days||[]).includes(wd)&&!(b.skip||[]).includes(date)&&(!b.from||date>=b.from);
   if(on){const s=tm(b.start);let e=tm(b.end);if(e<=s)e=24*60;L.push({s,e,b})}}
@@ -742,8 +742,9 @@ function plWeek(){if(!ui.pmon)ui.pmon=monOf(TODAY());const mon=ui.pmon,W=pWeek(m
  <div class="li"><div class="ic" style="background:#e3f4ea">🟢</div><div class="sp"><div class="t">Libre hors CDI</div><div class="s">créneaux d'au moins ${P.minFree} min entre ${P.range.start} et ${P.range.end}</div></div><span class="amt pos">${hdur(W.free)}</span></div></div>
  <div class="card"><h3>Créneaux libres</h3>${W.days.map(({d,F})=>F.length?`<div style="margin:8px 0"><div class="mut" style="font-weight:700;text-transform:capitalize">${esc(dLong(d))}</div><div class="chips" style="flex-wrap:wrap;margin-top:6px">${F.map(f=>`<button class="chip pfc" data-act="pbNew" data-date="${d}" data-s="${hm(f.s)}" data-e="${hm(f.e)}">${hm(f.s)}–${hm(f.e)}</button>`).join('')}</div></div>`:'').join('')}</div>
  <button class="btn" data-act="pbNew" data-date="${mon<=TODAY()&&TODAY()<=addD(mon,6)?TODAY():mon}">＋ Ajouter un bloc</button>`}
+function wkWork(){let m=0;const d=new Date(2026,0,5);for(let i=0;i<7;i++){const x=new Date(d);x.setDate(d.getDate()+i);for(const it of pItems(iso(x)))if(it.work)m+=it.e-it.s}return m}
 function plCfg(){const P=S.planning,w=P.work;
- return`<div class="card"><h3>💼 Horaires du CDI</h3><div class="li"><div class="sp"><div class="t">${w.days.map(i=>WDAYS[i-1]).join(', ')||'Aucun jour'}</div><div class="s">${w.start} – ${w.end}${w.bStart&&w.bEnd?` · pause ${w.bStart} – ${w.bEnd}`:' · sans pause'}</div></div><button class="btn sm ghost" data-act="pWork">Modifier</button></div></div>
+ return`<div class="card"><h3>💼 Horaires du CDI</h3><div class="li"><div class="sp"><div class="t">${w.days.map(i=>WDAYS[i-1]).join(', ')||'Aucun jour'}</div><div class="s">${w.start} – ${w.end}${w.fri&&w.days.includes(5)?` (vendredi ${w.fri})`:''}${w.bStart&&w.bEnd?` · pause ${w.bStart} – ${w.bEnd}`:' · sans pause'} · <b>${hdur(wkWork())} / semaine</b></div></div><button class="btn sm ghost" data-act="pWork">Modifier</button></div></div>
  <div class="card"><h3>🏷️ Catégories</h3>${P.cats.map(c=>`<button class="li" data-act="pCat" data-id="${c.id}" style="width:100%;text-align:left"><div class="ic" style="background:${c.color}22">${c.emoji}</div><div class="sp"><div class="t">${esc(c.name)}</div><div class="s">${P.blocks.filter(b=>b.catId===c.id).length} bloc(s)</div></div><i class="pk" style="background:${c.color};width:14px;height:14px"></i></button>`).join('')}
  <button class="btn sm ghost" style="margin-top:10px" data-act="pCat">＋ Nouvelle catégorie</button></div>
  <div class="card"><h3>🗂️ Blocs enregistrés</h3>${P.blocks.length?P.blocks.slice().sort((a,b)=>tm(a.start)-tm(b.start)).map(b=>{const c=pcat(b.catId);return`<button class="li" data-act="pbEdit" data-id="${b.id}" style="width:100%;text-align:left"><div class="ic" style="background:${c.color}22">${c.emoji}</div><div class="sp"><div class="t">${esc(b.title||c.name)}</div><div class="s">${b.rep==='once'?esc(dShort(b.date)):(b.days||[]).map(i=>WDAYS[i-1]).join(' ')} · ${b.start} – ${b.end}</div></div></button>`}).join(''):'<p class="mut" style="margin:0">Aucun bloc pour l\'instant.</p>'}</div>`}
@@ -764,11 +765,11 @@ function pbSheet(b,date){const P=pNorm(),isNew=!b;date=date||TODAY();
   if(isNew)P.blocks.push(o)},
  isNew?'':`${b.rep==='week'?`<button type="button" class="btn ghost" style="margin-top:8px" data-act="pbSkip" data-id="${b.id}" data-date="${esc(ui.pskip||'')}">Pas cette fois (${esc(dShort(ui.pskip||TODAY()))})</button>`:''}<button type="button" class="btn red" style="margin-top:8px" data-act="pbDel" data-id="${b.id}">Supprimer</button>`)}
 function pWorkSheet(){const w=pNorm().work,P=S.planning;
- sheet('Horaires du CDI',`${F('Jours travaillés',dayBoxes(w.days,'w'))}<div class="fr">${F('Arrivée',T('start',w.start))}${F('Départ',T('end',w.end))}</div>
+ sheet('Horaires du CDI',`${F('Jours travaillés',dayBoxes(w.days,'w'))}<div class="fr">${F('Arrivée',T('start',w.start))}${F('Départ',T('end',w.end))}</div>${F('Départ le vendredi (vide = comme les autres jours)',I('fri',w.fri||'','time'))}
  <div class="fr">${F('Pause : début',I('bStart',w.bStart,'time'))}${F('Pause : fin',I('bEnd',w.bEnd,'time'))}</div><p class="mut" style="margin:-4px 0 12px">Vide les deux champs de pause pour une journée continue.</p>
  <div class="fr">${F('Journée de',T('rs',P.range.start))}${F('à',T('re',P.range.end))}</div>${F('Créneau libre minimum (min)',I('minFree',P.minFree,'text','inputmode="numeric"'))}`,d=>{
   if(tm(d.end)<=tm(d.start)){info('Le départ doit être après l\'arrivée.');return false}
-  Object.assign(w,{days:[1,2,3,4,5,6,7].filter(i=>d['w'+i]),start:d.start,end:d.end,bStart:d.bStart,bEnd:d.bEnd});
+  Object.assign(w,{days:[1,2,3,4,5,6,7].filter(i=>d['w'+i]),start:d.start,end:d.end,fri:d.fri||'',bStart:d.bStart,bEnd:d.bEnd});
   P.range={start:d.rs,end:d.re};P.minFree=Math.max(5,Math.round(num(d.minFree))||30)})}
 function pCatSheet(c){const P=pNorm(),isNew=!c;c=c||{name:'',emoji:'⭐',color:'#2b7a5f'};
  sheet(isNew?'Nouvelle catégorie':'Modifier la catégorie',`${F('Nom',I('name',c.name,'text','required'))}<div class="fr">${F('Emoji',I('emoji',c.emoji))}${F('Couleur',I('color',c.color,'color','style="height:48px;padding:4px"'))}</div>`,d=>{
