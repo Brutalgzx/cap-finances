@@ -189,7 +189,7 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const occ=(r,ym)=>ym+'-'+pad(Math.min(r.day||1,dim(ym)));
 const grad=c=>`linear-gradient(135deg,${c})`;
 
-function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{},plan:{nodes:[]},lastExport:'',decl:{}}}
+function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{},plan:{nodes:[]},lastExport:'',decl:{},payKeys:{},cardMap:{}}}
 function norm(s){const f=fresh();for(const k in f)if(s[k]===undefined)s[k]=f[k];for(const c of CATS)if(!s.cats.find(x=>x.id===c.id))s.cats.push({...c});return s}
 function load(){try{const s=JSON.parse(LS.get());if(s&&s.v)return norm(s)}catch(e){}return fresh()}
 let S=load();
@@ -316,6 +316,32 @@ function welcome(){return`<div class="wz" style="justify-content:center;text-ali
  <button class="btn ghost" data-act="import">Importer une sauvegarde</button>
  <p class="mut">Tes données sont privées : enregistrées dans ton compte Claude,<br>ou dans ce navigateur si la connexion n'est pas possible.</p></div>`}
 
+/* ---- Paiements Apple Pay (raccourci iPhone) ---- */
+const KW=[['courses',/carrefour|lidl|auchan|leclerc|intermarch|monoprix|franprix|casino|aldi|super ?u|picard|biocoop|netto|g20|spar|naturalia/],['resto',/mcdo|mc ?donald|burger|kfc|restau|deliveroo|uber ?eats|just ?eat|sushi|pizza|kebab|tacos|starbucks|caf[eé]|boulanger|brasserie|bar /],['transport',/uber|bolt|sncf|ratp|navigo|total|esso|shell|bp |avia|parking|indigo|blablacar|lime|autoroute|vinci|sanef|essence/],['sante',/pharma|m[eé]decin|docteur|dentiste|opticien|laborato/],['shopping',/amazon|zara|h&m|fnac|decathlon|apple|uniqlo|primark|sephora|ikea|darty|boulanger|cdiscount|shein|zalando|nike|adidas/],['loisirs',/cin[eé]ma|ugc|path[eé]|steam|playstation|xbox|nintendo|spotify|netflix|concert|ticketmaster|fnac spectacles|bowling/],['abos',/abonnement|icloud|google|youtube|disney|canal|deezer|prime/]];
+function pAmt(v){let x=String(v||'').replace(/[^0-9,.\-]/g,'');if(x.includes(',')&&x.includes('.'))x=x.lastIndexOf(',')>x.lastIndexOf('.')?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');else x=x.replace(',','.');return Math.abs(parseFloat(x)||0)}
+function pDate(v){const m=String(v||'').match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];const f=String(v||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return f?f[3]+'-'+pad(f[2])+'-'+pad(f[1]):TODAY()}
+function guessCat(lab){const l=lab.toLowerCase();const prev=S.tx.slice().sort(sortTx).find(t=>t.amount<0&&t.label.toLowerCase()===l);if(prev)return prev.catId;for(const[c,r]of KW)if(r.test(l+' ')&&S.cats.find(x=>x.id===c))return c;return'divers'}
+function cardAcc(card){const k=card.trim().toLowerCase();if(S.cardMap[k]&&acc(S.cardMap[k]))return S.cardMap[k];
+ const a=S.accounts.find(a=>k&&(k.includes(a.name.toLowerCase())||a.name.toLowerCase().split(/\s+/).some(w=>w.length>2&&k.includes(w))));const id=(a||{}).id||mainAcc();if(k)S.cardMap[k]=id;return id}
+function ingestPays(rows){const add=[];let dup=0;
+ for(const r of rows){const amt=pAmt(r.m);if(!amt)continue;const date=pDate(r.d),lab=String(r.s||'Paiement Apple Pay').trim().slice(0,80),key=date+'|'+amt.toFixed(2)+'|'+lab.toLowerCase()+'|'+(r.n||0);
+  if(S.payKeys[key]){dup++;continue}S.payKeys[key]=1;const aid=cardAcc(String(r.c||'')),c=guessCat(lab);
+  const t={id:uid(),date,label:lab,amount:-amt,catId:c,accountId:aid,scope:acc(aid)?.type==='pro'?'pro':(cat(c).scope||'perso'),src:'applepay'};S.tx.push(t);add.push(t)}
+ return{add,dup}}
+function parsePayText(txt){const seen={};return txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(';');const r={d:p[0],m:p[1],s:p[2],c:p[3]};const k=l;r.n=seen[k]=(seen[k]||0)+1;return r}).filter(r=>pAmt(r.m))}
+function payReport(R){const L=R.add.map(t=>`<div class="li" data-act="editTx" data-id="${t.id}" style="cursor:pointer"><span class="ic" style="background:#f3f0ea">${cat(t.catId).icon}</span><div class="sp"><div class="t">${esc(t.label)}</div><div class="s">${dLabel(t.date)} · ${esc(acc(t.accountId)?.name||'')} · ${esc(cat(t.catId).name)}</div></div><div class="amt neg">−${eur(-t.amount)}</div></div>`).join('');
+ sheet('Paiements Apple Pay',`<p style="margin:0 0 12px;font-size:15px">${R.add.length?`<b>${R.add.length}</b> paiement${R.add.length>1?'s':''} ajouté${R.add.length>1?'s':''}.`:'Aucun nouveau paiement.'}${R.dup?` <span class="mut">${R.dup} déjà enregistré${R.dup>1?'s':''}.</span>`:''}</p>${L}${R.add.length?'<div class="mut" style="margin:8px 0 14px">Touche une ligne pour corriger la catégorie : Cap s\'en souviendra pour ce commerçant.</div>':''}<button type="button" class="btn" data-act="close">OK</button>`)}
+function payGuide(){const cards=Object.keys(S.cardMap);sheet('Paiements Apple Pay',`<div class="note b">Chaque paiement fait avec Apple Pay est noté automatiquement par ton iPhone dans un fichier. Tu l'importes ici en deux touches, sans connecter ta banque.</div>
+ <div class="sect">Une seule fois, sur l'iPhone</div><ol style="padding-left:20px;font-size:14px;line-height:1.55;margin:0 0 12px">
+ <li>Ouvre <b>Raccourcis</b> → <b>Automatisation</b> → <b>＋</b> → <b>Transaction</b>.</li>
+ <li>Coche tes cartes (Revolut, BNP…), laisse toutes les catégories, choisis <b>Exécuter immédiatement</b>, puis <b>Suivant</b> → <b>Nouveau raccourci vide</b>.</li>
+ <li>Ajoute l'action <b>Ajouter au fichier texte</b>. Dans le texte, mets dans cet ordre, séparés par un point-virgule <b>;</b> :<br><b>Date actuelle</b> (touche-la → Format : Personnalisé → <code>yyyy-MM-dd</code>) ; <b>Montant</b> ; <b>Commerçant</b> ; <b>Carte ou pass</b></li>
+ <li>Fichier : <code>cap-paiements.txt</code> dans le dossier Raccourcis d'iCloud Drive. Active <b>Créer une nouvelle ligne</b>.</li></ol>
+ <div class="sect">Ensuite, quand tu veux</div><p style="font-size:14px;line-height:1.5;margin:0 0 12px">Touche <b>＋</b> → <b>Paiements Apple Pay</b> et choisis <code>cap-paiements.txt</code>. Les paiements déjà importés sont ignorés, tu peux réimporter le même fichier sans doublon.</p>
+ <div class="note">Seuls les paiements Apple Pay sont captés. Les prélèvements, virements et paiements avec la carte physique restent à saisir, ou viendront de l'import du relevé.</div>
+ ${cards.length?`<div class="sect">Cartes → comptes</div>${cards.map(c=>`<div class="row" style="margin-bottom:8px"><span class="sp">💳 ${esc(c)}</span><select data-card="${esc(c)}" style="padding:8px;border-radius:10px;border:1.5px solid var(--line)">${S.accounts.map(a=>`<option value="${a.id}" ${S.cardMap[c]===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`).join('')}`:''}
+ <button type="button" class="btn" data-act="payImport">⬆︎ Importer cap-paiements.txt</button>`)}
+
 /* ---- Accueil « Ce mois-ci » ---- */
 function backupBanner(){if(!S.onboarded)return'';const l=S.lastExport,d=l?Math.round((today()-pd(l))/864e5):null;if(d!==null&&d<7)return'';
  return`<div class="note" style="display:flex;align-items:center;gap:10px"><span class="sp">💾 ${l?`Dernière sauvegarde il y a ${d} jours.`:'Aucune sauvegarde exportée.'} Tes données ne sont que sur cet appareil.</span><button class="btn" style="width:auto;padding:9px 14px;font-size:13px;border-radius:12px" data-act="export">Exporter</button></div>`}
@@ -333,7 +359,7 @@ function vAccueil(){const ym=ymOf(TODAY()),R=rav(),P=plan(),A=actual(ym),Fc=fore
  <div class="card"><h3>Vrai disponible</h3>${kv('Comptes courants, espèces et pro',eur0(R.L))}${provRows(R.P)}${R.fixed?kv('Prélèvements prévus avant la paie','−'+eur0(R.fixed),'neg'):''}
  <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b class="sp">Reste à vivre jusqu'à la paie</b><b class="${R.base<0?'neg':'pos'}" style="font-size:17px">${eur0(R.base)}</b></div></div>
  <div class="card"><h3>Épargne de ${mLabel(ym,{month:'long'})}</h3><div class="row"><span class="sp"><span class="big" style="font-size:26px">${sgn(A.save)}</span></span><span class="mut">prévu ${eur0(P.save)}</span></div>
- <div class="bar"><i style="width:${sp}%;background:${A.save>=P.save?'var(--green)':'var(--g2)'}"></i></div><div class="mut" style="margin-top:6px">${A.save>=P.save?'Objectif du mois atteint 👏':`Encore ${eur0(P.save-A.save)} pour tenir le prévu`}</div></div>
+ <div class="bar"><i style="width:${sp}%;background:${A.save>=P.save?'var(--green)':'var(--g2)'}"></i></div><div class="mut" style="margin-top:6px">${P.save<=0?'Ton budget prévu ne dégage pas d\'épargne ce mois-ci.':A.save>=P.save?'Objectif du mois atteint 👏':`Encore ${eur0(P.save-A.save)} pour tenir le prévu`}</div></div>
  <div class="card"><h3>À venir</h3>${nx?`<div class="li"><span class="ic" style="background:#f3f0ea">${cat(nx.r.catId).icon}</span><div class="sp"><div class="t">${esc(nx.r.label)}</div><div class="s">Prochaine échéance · ${dLabel(nx.d)}</div></div><div class="amt neg">−${eur0(nx.r.amount)}</div></div>`:'<div class="empty">Aucune échéance dans les 60 jours</div>'}${al.join('')||'<div class="mut" style="margin-top:8px">✅ Aucune alerte : pas de découvert prévu sur 60 jours.</div>'}</div>
  ${pn?`<button class="card" style="display:block;width:100%;text-align:left" data-act="tab" data-k="objectifs" data-ov="plan"><h3>Prochaine étape du plan</h3><div class="row"><span style="font-size:22px">${pn[1].emoji||pn[0].emoji||'🌳'}</span><div class="sp"><div class="t" style="font-weight:600">${esc(pn[1].title)}</div><div class="mut">${esc(pn[0].title)}</div></div><span class="mut">›</span></div></button>`:''}</div>`}
 
@@ -679,7 +705,7 @@ function projSheet(p){p=p||{name:'',city:'',prix:'',notaire:8,travaux:0,frais:0,
  p.id?`<button type="button" class="btn ghost" style="margin-top:8px;color:var(--red)" data-act="delProj" data-id="${p.id}">Supprimer</button>`:'')}
 function settingsSheet(){const s=S.settings;sheet('Réglages',`<div class="fr">${F('Taux URSSAF micro BNC (%)',I('urssaf',s.urssaf))}${F('Flat tax crypto (%)',I('flat',s.flat))}</div><label class="row" style="margin-bottom:12px"><input type="checkbox" name="vl" ${s.vl?'checked':''}> <span>Versement libératoire de l'impôt (+2,2 %)</span></label>${F('Déclaration URSSAF',`<select name="ufreq"><option value="trim">Trimestrielle</option><option value="mois" ${s.ufreq==='mois'?'selected':''}>Mensuelle</option></select>`)}<div class="note">Vérifie ces taux chaque année : ils changent avec les lois de finances.</div>`,
  d=>{s.urssaf=num(d.urssaf);s.flat=num(d.flat);s.vl=!!d.vl;s.ufreq=d.ufreq||'trim'},`<div class="sect">Données</div><div class="note b">${{cloud:'☁️ Données enregistrées de façon privée dans ton compte Claude : tu les retrouves sur tous tes appareils.',loading:'Synchronisation en cours…',local:'💾 Données enregistrées dans ce navigateur uniquement.',error:'⚠️ Erreur de synchronisation : tes modifications restent gardées dans ce navigateur.',timeout:'Connexion lente : données de ce navigateur affichées.',offline:'Hors ligne : données de ce navigateur affichées.'}[sync_]}</div><button type="button" class="btn ghost" data-act="export">⬇︎ Exporter une sauvegarde (JSON)</button><div style="height:8px"></div><button type="button" class="btn ghost" data-act="import">⬆︎ Importer une sauvegarde</button><div style="height:8px"></div><button type="button" class="btn ghost" data-act="wzStart">↻ Refaire l'assistant budget</button><div style="height:8px"></div><button type="button" class="btn ghost" style="color:var(--red)" data-act="reset">Tout effacer</button>`)}
-function quickSheet(){sheet('Ajouter',[['tx','out','↗','Dépense'],['tx','in','↙','Revenu'],['transfer','','⇄','Virement'],['cryptoIn','','₿','Entrée crypto'],['rec','out','🔁','Dépense régulière'],['rec','in','🔁','Revenu régulier']].map(a=>`<button type="button" class="tpl" data-act="${a[0]}" data-type="${a[1]}"><span style="font-size:20px;width:26px;text-align:center">${a[2]}</span>${a[3]}</button>`).join(''))}
+function quickSheet(){sheet('Ajouter',[['tx','out','↗','Dépense'],['tx','in','↙','Revenu'],['transfer','','⇄','Virement'],['cryptoIn','','₿','Entrée crypto'],['rec','out','🔁','Dépense régulière'],['rec','in','🔁','Revenu régulier'],['payGuide','','📲','Paiements Apple Pay']].map(a=>`<button type="button" class="tpl" data-act="${a[0]}" data-type="${a[1]}"><span style="font-size:20px;width:26px;text-align:center">${a[2]}</span>${a[3]}</button>`).join(''))}
 
 /* ============ Données d'exemple ============ */
 function demo(){S=fresh();const t=TODAY(),ym=ymOf(t);const d=n=>ym+'-'+pad(Math.min(n,+t.slice(8)));
@@ -707,7 +733,7 @@ const A={
  pRowAl:()=>{const L=$('#all');L.insertAdjacentHTML('beforeend',alRow(L.querySelectorAll('[name^="al_n"]').length,{name:'',pct:'',amount:''}))},
  uDecl:d=>{S.decl[d.p]=1;commit()},tab:d=>{ui.tab=d.k;if(d.pv)ui.pv=d.pv;if(d.ov)ui.ov=d.ov;scrollTo(0,0);render()},bv:d=>{ui.bv=d.k;render()},pr:d=>{ui.pr=d.k;render()},ov:d=>{ui.ov=d.k;render();capCalc()},pv:d=>{ui.pv=d.k;render()},af:d=>{ui.af=d.k;render()},
  mon:d=>{ui.month=addM(ui.month,+d.d);ui.sel=null;render()},yr:d=>{ui.year+=+d.d;render()},day:d=>{ui.sel=ui.sel===d.d?null:d.d;render()},
- close,quick:quickSheet,settings:settingsSheet,
+ close,payGuide:payGuide,payImport:()=>{if(needAcc())return;const i=document.createElement('input');i.type='file';i.accept='.txt,.csv,text/plain';i.onchange=()=>{const r=new FileReader();r.onload=()=>{const R=ingestPays(parsePayText(String(r.result)));persist();render();payReport(R)};r.readAsText(i.files[0])};i.click()},quick:quickSheet,settings:settingsSheet,
  tx:d=>{close();txSheet(d.type,null,d.scope)},transfer:()=>{close();transferSheet()},cryptoIn:()=>{close();cryptoInSheet()},cession:cessionSheet,rec:d=>{close();recSheet(d.type)},
  editTx:d=>{const t=S.tx.find(x=>x.id===d.id);if(!t)return;if(t.type==='transfer')return transferSheet(t);if(t.inCrypto||t.type){ask('Supprimer cette opération ?'+(t.inCrypto?' L\'entrée crypto liée sera aussi supprimée.':''),()=>{S.tx=S.tx.filter(x=>x.id!==t.id);S.acq=S.acq.filter(a=>a.txId!==t.id&&!(t.recId&&a.recId===t.recId&&a.date===t.date));commit()});return}txSheet(t.amount<0?'out':'in',t)},
  delTx:d=>ask('Supprimer cette opération ?',()=>{S.tx=S.tx.filter(x=>x.id!==d.id);commit()}),
@@ -746,9 +772,11 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='q'){ui
  if(t.dataset.wzi!==undefined){const x=ui.wz.incomes[+t.dataset.wzi];x[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;const T=$('#wzTot');if(T){const c=wzIn(ui.wz,1)-wzIn(ui.wz);T.innerHTML=eur0(wzIn(ui.wz,1))+(c?` <span class="mut">dont ${eur0(c)} en crypto</span>`:'')}}
  if(t.dataset.wzs){ui.wz.subs[t.dataset.wzs][t.dataset.f]=num(t.value)}
  if(t.closest('#capf'))capCalc();if(t.closest('#goalf'))goalCalc()});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.wzi!==undefined&&ui.wz){const x=ui.wz.incomes[+t.dataset.wzi];x[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;if(t.tagName==='SELECT'||t.type==='checkbox')render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.card){S.cardMap[t.dataset.card]=t.value;persist();return}if(t.dataset.wzi!==undefined&&ui.wz){const x=ui.wz.incomes[+t.dataset.wzi];x[t.dataset.f]=t.type==='checkbox'?t.checked:t.value;if(t.tagName==='SELECT'||t.type==='checkbox')render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wzv'){e.preventDefault();A.wzNext()}});
 postRecurring();render();initDB();
+(()=>{const q=new URLSearchParams(location.search);if(!q.has('pay'))return;history.replaceState(null,'',location.pathname);if(!S.onboarded||!S.accounts.length)return;
+ const R=ingestPays([{d:q.get('d'),m:q.get('m'),s:q.get('s'),c:q.get('c'),n:q.get('n')||0}]);persist();render();payReport(R)})();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
