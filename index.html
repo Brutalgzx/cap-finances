@@ -69,7 +69,7 @@ input,select,textarea{font:inherit;color:inherit}
 .btn.g{background:var(--gold)}.btn.ghost{background:#e8ecea;color:var(--ink)}.btn.red{background:var(--red)}
 .btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:13px;border-radius:12px}
 .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:20}
-.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#a3aca8;padding:2px 6px}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#a3aca8;padding:2px 2px}
 .nav button.on{color:var(--ink)}
 .nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fab{position:fixed;bottom:84px;right:max(18px,calc(50% - 212px));width:56px;height:56px;border-radius:50%;background:var(--ink);color:#fff;font-size:28px;box-shadow:0 6px 18px #0003;z-index:19}
@@ -162,7 +162,7 @@ const CATS=[
  {id:'loyers_in',name:'Loyers perçus',icon:'🔑',color:'#b8892f',kind:'in'},
  {id:'autre_in',name:'Autre revenu',icon:'➕',color:'#6b7280',kind:'in'}
 ];
-const SUBS=[['Netflix','🎬',13.49],['Spotify','🎧',11.12],['Deezer','🎵',11.99],['Disney+','🏰',9.99],['Canal+','📡',24.99],['Prime Video','📦',6.99],['YouTube','▶️',12.99],['iCloud','☁️',2.99],['Basic-Fit','🏋️',29.99],['Strava','🏃',9.99],['TradingView','📊',29.95],['IA (Claude…)','🤖',20],['Forfait mobile','📱',15],['Box internet','🌐',30],['Assurance','🛡️',25],['Snapchat+','👻',3.99],['Duolingo','🦉',12.99],['Uber One','🚕',5.99]];
+const SUBS=[['Netflix','🎬',13.49],['Spotify','🎧',11.12],['Apple Music','🎵',10.99],['Deezer','🎶',11.99],['Disney+','🏰',9.99],['Canal+','📡',24.99],['Prime Video','📦',6.99],['YouTube','▶️',12.99],['iCloud','☁️',2.99],['Basic-Fit','🏋️',29.99],['Strava','🏃',9.99],['TradingView','📊',29.95],['IA (Claude…)','🤖',20],['Forfait mobile','📱',15],['Box internet','🌐',30],['Assurance','🛡️',25],['Snapchat+','👻',3.99],['Duolingo','🦉',12.99],['Uber One','🚕',5.99]];
 const GOALT=[['Épargne de précaution','🛟',3000,'#0f766e,#22a39a'],['Vacances / voyage','🌴',1600,'#0e7490,#38bdf8'],['Apport achat immobilier','🏡',15000,'#7a4b2a,#b8892f'],['Projet rénovation','🔨',30000,'#374151,#6b7280'],['Capital holding / société','🏢',10000,'#1d5c48,#2b7a5f'],['Acheter une voiture','🚗',8000,'#1e3a8a,#3b82f6'],['Préparer un mariage','💍',10000,'#9d174d,#ec4899'],['Financer des études','🎓',5000,'#4c1d95,#8b5cf6'],['Arrivée d\'un enfant','👶',4000,'#b45309,#f59e0b'],['Réserve crypto long terme','₿',5000,'#92400e,#f7931a']];
 const ACCT={banque:['Compte courant','#2f6fdc,#1e3a8a'],epargne:['Livret','#0f766e,#22a39a'],espece:['Espèces','#4a8a3f,#86a95b'],pro:['Compte pro','#374151,#111827'],plateforme:['Plateforme crypto (€)','#b45309,#f59e0b'],courtier:['Courtier / PEA','#7c3aed,#4c1d95']};
 const TODOS=['Vérifier le contrat de travail (clause d\'exclusivité / non-concurrence)','Ouvrir un compte bancaire dédié à la micro-entreprise','Vérifier que l\'activité est déclarée en BNC et les déclarations URSSAF à jour','Facturer chaque prestation en euros (mention « réglé en crypto, valeur X € »)','Choisir une plateforme crypto agréée MiCA (registre AMF)','Acheter un wallet matériel pour le long terme','Déclarer les comptes de plateformes étrangères (3916-bis) en mai','Prendre RDV avec un expert-comptable spécialisé crypto (holding)','Constituer l\'épargne de précaution','Préparer le dossier banque (3 derniers bulletins, avis d\'imposition, relevés)'];
@@ -189,11 +189,11 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const occ=(r,ym)=>ym+'-'+pad(Math.min(r.day||1,dim(ym)));
 const grad=c=>`linear-gradient(135deg,${c})`;
 
-function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{},plan:{nodes:[]}}}
+function fresh(){return{v:1,onboarded:false,settings:{urssaf:26.1,vl:false,flat:30,name:''},accounts:[],cats:JSON.parse(JSON.stringify(CATS)),recurring:[],tx:[],posted:{},goals:[],loans:[],acq:[],ces:[],prices:{},projects:[],todos:{},plan:{nodes:[]},lastExport:'',decl:{}}}
 function norm(s){const f=fresh();for(const k in f)if(s[k]===undefined)s[k]=f[k];for(const c of CATS)if(!s.cats.find(x=>x.id===c.id))s.cats.push({...c});return s}
 function load(){try{const s=JSON.parse(LS.get());if(s&&s.v)return norm(s)}catch(e){}return fresh()}
 let S=load();
-const ui={tab:'patrimoine',bv:'cal',month:ymOf(TODAY()),pr:'prevu',ov:'goals',pv:'micro',af:'all',q:'',sel:null,year:+TODAY().slice(0,4),wz:null,fvar:true,popen:{}};
+const ui={tab:'accueil',bv:'cal',month:ymOf(TODAY()),pr:'prevu',ov:'goals',pv:'micro',af:'all',q:'',sel:null,year:+TODAY().slice(0,4),wz:null,fvar:true,popen:{}};
 function persist(){LS.set(JSON.stringify(S));sync()}
 /* Sauvegarde privée dans le compte Claude (db), repli sur le navigateur */
 let DB=null,BASE='',ready=false,lastMain='',chain=Promise.resolve(),sync_='local';const lastL={tx:{},acq:{}};
@@ -262,6 +262,27 @@ function forecast(days){const t=today(),ty=TODAY(),b={};for(const a of S.account
   for(const a of S.accounts)if(b[a.id]<-0.5&&!alerts[a.id])alerts[a.id]={d:ds,v:b[a.id]};
   series.push({d:ds,v:Object.values(b).reduce((a,x)=>a+x,0)})}
  return{series,alerts,up,end:b}}
+/* Provisions, reste à vivre, échéances */
+const liquid=()=>S.accounts.filter(a=>['banque','espece','pro'].includes(a.type)).reduce((s,a)=>s+bal(a),0);
+const uRate=()=>S.settings.urssaf/100+(S.settings.vl?.022:0);
+const proCA=(a,b)=>S.tx.filter(t=>t.scope==='pro'&&t.amount>0&&!t.type&&t.date>=a&&t.date<=b).reduce((s,t)=>s+t.amount,0);
+function prov(){const t=TODAY(),y=t.slice(0,4);
+ const paid=-S.tx.filter(x=>x.catId==='urssaf'&&x.date.startsWith(y)).reduce((a,x)=>a+x.amount,0);
+ const urssaf=Math.max(0,proCA(y+'-01-01',y+'-12-31')*uRate()-paid);
+ const ys=[y];if(+t.slice(5,7)<10)ys.push(String(+y-1));let crypto=0;
+ for(const yy of ys){const C=S.ces.filter(c=>c.date.startsWith(yy));const tc=C.reduce((a,c)=>a+ +c.C,0),pv=C.reduce((a,c)=>a+ +c.pv,0);if(tc>305&&pv>0)crypto+=pv*S.settings.flat/100}
+ return{urssaf,crypto,tot:urssaf+crypto}}
+function urssafDecl(){const cur=ymOf(TODAY());let ps,pe,dl;
+ if(S.settings.ufreq==='mois'){const p=addM(cur,-1);ps=p+'-01';pe=p+'-'+pad(dim(p));dl=cur+'-'+pad(dim(cur))}
+ else{const m=+cur.slice(5,7),qe=addM(cur.slice(0,5)+pad(Math.floor((m-1)/3)*3+1),-1),qs=addM(qe,-2),dm=addM(qe,1);ps=qs+'-01';pe=qe+'-'+pad(dim(qe));dl=dm+'-'+pad(dim(dm))}
+ const CA=proCA(ps,pe);return{ps,pe,dl,CA,due:CA*uRate(),days:Math.round((pd(dl)-today())/864e5)}}
+function nextPay(){const t=TODAY();let best=null;
+ for(const r of S.recurring){if(r.type!=='in'||r.catId!=='salaire'||r.crypto)continue;
+  for(let k=0;k<3;k++){const d=occ(r,addM(ymOf(t),k));if(d>t&&d>=(r.start||'')){if(!best||d<best.d)best={r,d};break}}}
+ return best}
+function rav(){const t=TODAY(),np=nextPay(),end=np?np.d:addM(ymOf(t),1)+'-01';const days=Math.max(1,Math.round((pd(end)-today())/864e5));let fixed=0;
+ for(let ym=ymOf(t);ym<=ymOf(end);ym=addM(ym,1))for(const r of S.recurring){if(r.type!=='out'||r.crypto)continue;const d=occ(r,ym);if(d>t&&d<end&&d>=(r.start||''))fixed+=+r.amount}
+ const P=prov(),L=liquid(),base=L-P.tot-fixed;return{np,end,days,fixed,L,P,base,perDay:base/days}}
 
 /* ============ Mini-graphiques ============ */
 function donut(segs,size=180,w=22,center=''){const r=(size-w)/2,c=2*Math.PI*r,tot=segs.reduce((a,s)=>a+Math.max(0,s.v),0)||1;let off=0;const n=segs.filter(s=>s.v>0).length;
@@ -279,12 +300,12 @@ function line(vals,h=150,marks=[]){const n=vals.length,W=300,mn=Math.min(0,...va
  return`<svg viewBox="0 0 ${W} ${h}" width="100%" height="${h}" style="display:block;overflow:visible">${yr.join('')}<path d="${p} L${W} ${h-18} L0 ${h-18}Z" fill="#2b7a5f22"/><path d="${p}" fill="none" stroke="#2b7a5f" stroke-width="2.2"/>${M}</svg>`}
 
 /* ============ Rendu ============ */
-const ICONS={patrimoine:'M12 3l8 8-8 10-8-10z',budget:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',activite:'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',objectifs:'M12 3a9 9 0 1 0 .01 0M12 7a5 5 0 1 0 .01 0M12 11.5a.5.5 0 1 0 .01 0',pro:'M4 20V11M10 20V5M16 20v-6M2 20h20M20 4l-5 5-3-3-4 4'};
-const TABS=[['patrimoine','Patrimoine'],['budget','Budget'],['activite','Activité'],['objectifs','Objectifs'],['pro','Pro & Invest']];
+const ICONS={accueil:'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',patrimoine:'M12 3l8 8-8 10-8-10z',budget:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',activite:'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3',objectifs:'M12 3a9 9 0 1 0 .01 0M12 7a5 5 0 1 0 .01 0M12 11.5a.5.5 0 1 0 .01 0',pro:'M4 20V11M10 20V5M16 20v-6M2 20h20M20 4l-5 5-3-3-4 4'};
+const TABS=[['accueil','Accueil'],['patrimoine','Patrimoine'],['budget','Budget'],['activite','Activité'],['objectifs','Objectifs'],['pro','Pro & Invest']];
 function render(){const app=$('#app');
  if(!S.onboarded&&!ui.wz){app.innerHTML=welcome();return}
  if(ui.wz){app.innerHTML=wizard();return}
- const v={patrimoine:vPatrimoine,budget:vBudget,activite:vActivite,objectifs:vObjectifs,pro:vPro}[ui.tab]();
+ const v={accueil:vAccueil,patrimoine:vPatrimoine,budget:vBudget,activite:vActivite,objectifs:vObjectifs,pro:vPro}[ui.tab]();
  app.innerHTML=v+`<button class="fab" data-act="quick">+</button><nav class="nav">${TABS.map(([k,l])=>`<button data-act="tab" data-k="${k}" class="${ui.tab===k?'on':''}"><svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>${l}</button>`).join('')}</nav>`;capCalc()}
 const avatar=()=>`<button class="av" data-act="settings" title="Réglages">⚙︎</button>`;
 
@@ -295,6 +316,27 @@ function welcome(){return`<div class="wz" style="justify-content:center;text-ali
  <button class="btn ghost" data-act="import">Importer une sauvegarde</button>
  <p class="mut">Tes données sont privées : enregistrées dans ton compte Claude,<br>ou dans ce navigateur si la connexion n'est pas possible.</p></div>`}
 
+/* ---- Accueil « Ce mois-ci » ---- */
+function backupBanner(){if(!S.onboarded)return'';const l=S.lastExport,d=l?Math.round((today()-pd(l))/864e5):null;if(d!==null&&d<7)return'';
+ return`<div class="note" style="display:flex;align-items:center;gap:10px"><span class="sp">💾 ${l?`Dernière sauvegarde il y a ${d} jours.`:'Aucune sauvegarde exportée.'} Tes données ne sont que sur cet appareil.</span><button class="btn" style="width:auto;padding:9px 14px;font-size:13px;border-radius:12px" data-act="export">Exporter</button></div>`}
+const kv=(l,v,c='')=>`<div class="row" style="margin-top:6px"><span class="mut sp">${l}</span><b class="${c}" style="font-size:14px">${v}</b></div>`;
+function provRows(P){return(P.urssaf?kv('URSSAF due, pas encore payée','−'+eur0(P.urssaf),'neg'):'')+(P.crypto?kv('Impôt estimé plus-values crypto','−'+eur0(P.crypto),'neg'):'')+(!P.tot?kv('Argent à ne pas toucher','0 €'):'')}
+function vAccueil(){const ym=ymOf(TODAY()),R=rav(),P=plan(),A=actual(ym),Fc=forecast(60),U=urssafDecl();
+ const al=[];for(const id in Fc.alerts){const x=Fc.alerts[id];al.push(`<div class="li"><span class="ic" style="background:#fdeeed">⚠️</span><div class="sp"><div class="t">Découvert prévu le ${dLabel(x.d)}</div><div class="s">${esc(acc(id)?.name||'Compte')} · ${eur0(x.v)}</div></div></div>`)}
+ if(U.CA>0&&!S.decl[U.ps]&&U.days>=0&&U.days<=31)al.push(`<div class="li"><span class="ic" style="background:#eef0ef">🏛️</span><div class="sp"><div class="t">URSSAF : déclarer avant le ${dLabel(U.dl)}</div><div class="s">CA du ${dLabel(U.ps)} au ${dLabel(U.pe)} : ${eur0(U.CA)} · ≈ ${eur0(U.due)} à payer</div></div><button class="chip" data-act="uDecl" data-p="${U.ps}">Fait</button></div>`);
+ const nx=Fc.up.find(u=>u.r.type==='out');const roots=pkids(null),pn=roots.map(r=>[r,pnext(r)]).find(x=>x[1]);
+ const sp=P.save>0?Math.max(0,Math.min(100,A.save/P.save*100)):0;
+ return`<div class="hdr"><div class="top"><h1>Ce mois-ci</h1>${avatar()}</div>
+ <div style="text-align:center;margin-top:10px"><div style="opacity:.75;font-size:13px">Reste à vivre par jour</div><div class="big">${eur0(Math.max(0,R.perDay))}</div>
+ <div style="opacity:.8;font-size:13px">${R.np?`jusqu'à la paie du ${dLabel(R.np.d)} · ${R.days} j`:`jusqu'à la fin du mois · ${R.days} j (aucun salaire régulier)`}</div></div></div>
+ <div class="wrap">${backupBanner()}
+ <div class="card"><h3>Vrai disponible</h3>${kv('Comptes courants, espèces et pro',eur0(R.L))}${provRows(R.P)}${R.fixed?kv('Prélèvements prévus avant la paie','−'+eur0(R.fixed),'neg'):''}
+ <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b class="sp">Reste à vivre jusqu'à la paie</b><b class="${R.base<0?'neg':'pos'}" style="font-size:17px">${eur0(R.base)}</b></div></div>
+ <div class="card"><h3>Épargne de ${mLabel(ym,{month:'long'})}</h3><div class="row"><span class="sp"><span class="big" style="font-size:26px">${sgn(A.save)}</span></span><span class="mut">prévu ${eur0(P.save)}</span></div>
+ <div class="bar"><i style="width:${sp}%;background:${A.save>=P.save?'var(--green)':'var(--g2)'}"></i></div><div class="mut" style="margin-top:6px">${A.save>=P.save?'Objectif du mois atteint 👏':`Encore ${eur0(P.save-A.save)} pour tenir le prévu`}</div></div>
+ <div class="card"><h3>À venir</h3>${nx?`<div class="li"><span class="ic" style="background:#f3f0ea">${cat(nx.r.catId).icon}</span><div class="sp"><div class="t">${esc(nx.r.label)}</div><div class="s">Prochaine échéance · ${dLabel(nx.d)}</div></div><div class="amt neg">−${eur0(nx.r.amount)}</div></div>`:'<div class="empty">Aucune échéance dans les 60 jours</div>'}${al.join('')||'<div class="mut" style="margin-top:8px">✅ Aucune alerte : pas de découvert prévu sur 60 jours.</div>'}</div>
+ ${pn?`<button class="card" style="display:block;width:100%;text-align:left" data-act="tab" data-k="objectifs" data-ov="plan"><h3>Prochaine étape du plan</h3><div class="row"><span style="font-size:22px">${pn[1].emoji||pn[0].emoji||'🌳'}</span><div class="sp"><div class="t" style="font-weight:600">${esc(pn[1].title)}</div><div class="mut">${esc(pn[0].title)}</div></div><span class="mut">›</span></div></button>`:''}</div>`}
+
 /* ---- Patrimoine ---- */
 function vPatrimoine(){const cash=cashTotal(),cv=cryptoVal(),dt=debts();const tot=cash+cv;
  const by=t=>S.accounts.filter(a=>t.includes(a.type)).reduce((s,a)=>s+bal(a),0);
@@ -302,8 +344,9 @@ function vPatrimoine(){const cash=cashTotal(),cv=cryptoVal(),dt=debts();const to
  return`<div class="hdr"><div class="top"><h1>Patrimoine</h1>${avatar()}</div>
  <div style="text-align:center;margin-top:10px"><div style="opacity:.75;font-size:13px">Total patrimoine</div><div class="big">${eur(tot,1)}</div>
  ${dt?`<div style="opacity:.8;font-size:13px">Net de crédits : ${eur0(tot-dt)}</div>`:''}</div></div>
- <div class="wrap"><div class="card"><div class="stack">${parts.filter(p=>p[1]>0).map(p=>`<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')||'<i style="flex:1;background:#eef0ef"></i>'}</div>
+ <div class="wrap">${backupBanner()}<div class="card"><div class="stack">${parts.filter(p=>p[1]>0).map(p=>`<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')||'<i style="flex:1;background:#eef0ef"></i>'}</div>
  <div class="grid2">${parts.map(p=>`<div class="row"><i style="width:9px;height:9px;border-radius:3px;background:${p[2]}"></i><span class="mut sp">${p[0]}</span><b style="font-size:13px">${eur0(p[1])}</b></div>`).join('')}</div></div>
+ ${(()=>{const P=prov(),L=liquid();return`<div class="card"><div class="row"><div class="sp"><h3 style="margin:0">Vrai disponible</h3><div class="mut">Comptes courants, espèces et pro, moins l'argent à ne pas toucher</div></div><b style="font-size:20px" class="${L-P.tot<0?'neg':''}">${eur0(L-P.tot)}</b></div>${kv('Solde des comptes',eur0(L))}${provRows(P)}</div>`})()}
  <div class="grid2" style="margin-bottom:12px">${S.accounts.map(a=>`<button class="acc" style="background:${grad(a.color||ACCT[a.type][1])}" data-act="editAcc" data-id="${a.id}"><div class="row" style="justify-content:space-between;width:100%"><b>${esc(a.name)}</b><span style="font-size:10px;opacity:.8;position:relative;z-index:1">${a.type==='pro'?'PRO':''}</span></div><span class="chipc"></span><span class="v">${eur(bal(a),1)}</span></button>`).join('')}
  ${holdings().length?`<button class="acc" style="background:${grad('#92400e,#f7931a')}" data-act="tab" data-k="pro" data-pv="crypto"><b>Crypto (${holdings().length} actifs)</b><span class="chipc"></span><span class="v">${eur(cv,1)}</span></button>`:''}
  <button class="addacc" data-act="editAcc">＋<br>Ajouter un compte</button></div>
@@ -548,7 +591,7 @@ function wizard(){const w=ui.wz,st=WZ[w.step];const rest=wzIn(w)-wzSpent(w);
   <div class="row" style="margin-top:8px;flex-wrap:wrap"><select data-wzi="${i}" data-f="catId" style="flex:1;min-width:150px;padding:9px;border-radius:10px;border:1.5px solid var(--line);font-size:16px;background:#fff">${opt(S.cats.filter(c=>c.kind==='in').map(c=>[c.id,c.icon+' '+c.name]),x.catId)}</select><label class="row mut" style="gap:6px;font-size:13px"><input type="checkbox" data-wzi="${i}" data-f="crypto" ${x.crypto?'checked':''}> Payé en crypto</label></div>
   <div class="mut" style="margin:10px 0 6px">Versé le</div><div class="days">${[...Array(31)].map((_,d)=>`<button class="${x.day===d+1?'on':''}" data-act="wzIDay" data-i="${i}" data-d="${d+1}">${d+1}</button>`).join('')}</div></div>`).join('')+
   `<button class="btn ghost" style="margin-top:10px" data-act="wzIAdd">＋ Ajouter une autre entrée d'argent</button><div class="kv" style="margin-top:10px"><span class="mut">Total par mois</span><b id="wzTot">${eur0(tc)}${cr?` <span class="mut">dont ${eur0(cr)} en crypto</span>`:''}</b></div>`}
- else if(st.k==='abos'){body=`<div class="subs">${SUBS.map(([n,e,p])=>`<button class="${w.subs[n]?'on':''}" data-act="wzSub" data-n="${esc(n)}"><span>${e}</span>${esc(n)}</button>`).join('')}</div>
+ else if(st.k==='abos'){body=`<div class="subs">${[...SUBS,...Object.keys(w.subs).filter(n=>!SUBS.find(x=>x[0]===n)).map(n=>[n,'🧾'])].map(([n,e,p])=>`<button class="${w.subs[n]?'on':''}" data-act="wzSub" data-n="${esc(n)}"><span>${e}</span>${esc(n)}</button>`).join('')}<button data-act="wzSubNew"><span>＋</span>Autre facture</button></div>
   ${Object.entries(w.subs).map(([n,s])=>`<div class="card" style="margin-top:10px;background:#f5f7f6"><div class="row"><b class="sp">${esc(n)}</b><input data-wzs="${esc(n)}" data-f="amount" inputmode="decimal" value="${s.amount}" style="width:80px;padding:8px;border-radius:10px;border:1.5px solid var(--line);text-align:right"> €</div><div class="mut" style="margin:8px 0 6px">Quel jour du mois ?</div><div class="days">${[...Array(31)].map((_,i)=>`<button class="${s.day===i+1?'on':''}" data-act="wzDay" data-n="${esc(n)}" data-d="${i+1}">${i+1}</button>`).join('')}</div></div>`).join('')}`}
  else{body=`<input class="wzin" id="wzv" inputmode="decimal" placeholder="0" value="${w[st.k]??''}" style="color:${st.color}"><div class="mut" style="text-align:center">€ ${['transport','courses','resto','shopping'].includes(st.k)&&w[st.k]?`· soit ${eur0(w[st.k]/4.33)} par semaine`:''}</div>
   ${st.k==='loyer'?`<div class="mut" style="margin:16px 0 6px;text-align:center">Prélevé le</div><div class="days">${[...Array(31)].map((_,i)=>`<button class="${(w[st.k+'Day']||(st.k==='salaire'?28:5))===i+1?'on':''}" data-act="wzD" data-k="${st.k}Day" data-d="${i+1}">${i+1}</button>`).join('')}</div>`:''}`}
@@ -634,8 +677,8 @@ function projSheet(p){p=p||{name:'',city:'',prix:'',notaire:8,travaux:0,frais:0,
  `<div class="fr">${F('Prix d\'achat (€)',I('prix',p.prix))}${F('Frais de notaire (%)',I('notaire',p.notaire))}</div><div class="fr">${F('Travaux (€)',I('travaux',p.travaux))}${F('Autres frais (€)',I('frais',p.frais))}</div><div class="fr">${F('Apport (€)',I('apport',p.apport))}${F('Taux (%)',I('rate',p.rate))}</div><div class="fr">${F('Durée (ans)',I('years',p.years))}${F('Loyer mensuel (€)',I('loyer',p.loyer))}</div><div class="fr">${F('Charges / mois (€)',I('charges',p.charges))}${F('Vacance locative (%)',I('vac',p.vac))}</div>`+F('Notes',`<textarea name="notes" rows="3">${esc(p.notes||'')}</textarea>`),
  d=>{if(!d.name)return false;const o={...d};for(const k of['prix','notaire','travaux','frais','apport','rate','years','loyer','charges','vac','status'])o[k]=num(d[k]);if(p.id)Object.assign(S.projects.find(x=>x.id===p.id),o);else S.projects.push({id:uid(),...o})},
  p.id?`<button type="button" class="btn ghost" style="margin-top:8px;color:var(--red)" data-act="delProj" data-id="${p.id}">Supprimer</button>`:'')}
-function settingsSheet(){const s=S.settings;sheet('Réglages',`<div class="fr">${F('Taux URSSAF micro BNC (%)',I('urssaf',s.urssaf))}${F('Flat tax crypto (%)',I('flat',s.flat))}</div><label class="row" style="margin-bottom:12px"><input type="checkbox" name="vl" ${s.vl?'checked':''}> <span>Versement libératoire de l'impôt (+2,2 %)</span></label><div class="note">Vérifie ces taux chaque année : ils changent avec les lois de finances.</div>`,
- d=>{s.urssaf=num(d.urssaf);s.flat=num(d.flat);s.vl=!!d.vl},`<div class="sect">Données</div><div class="note b">${{cloud:'☁️ Données enregistrées de façon privée dans ton compte Claude : tu les retrouves sur tous tes appareils.',loading:'Synchronisation en cours…',local:'💾 Données enregistrées dans ce navigateur uniquement.',error:'⚠️ Erreur de synchronisation : tes modifications restent gardées dans ce navigateur.',timeout:'Connexion lente : données de ce navigateur affichées.',offline:'Hors ligne : données de ce navigateur affichées.'}[sync_]}</div><button type="button" class="btn ghost" data-act="export">⬇︎ Exporter une sauvegarde (JSON)</button><div style="height:8px"></div><button type="button" class="btn ghost" data-act="import">⬆︎ Importer une sauvegarde</button><div style="height:8px"></div><button type="button" class="btn ghost" data-act="wzStart">↻ Refaire l'assistant budget</button><div style="height:8px"></div><button type="button" class="btn ghost" style="color:var(--red)" data-act="reset">Tout effacer</button>`)}
+function settingsSheet(){const s=S.settings;sheet('Réglages',`<div class="fr">${F('Taux URSSAF micro BNC (%)',I('urssaf',s.urssaf))}${F('Flat tax crypto (%)',I('flat',s.flat))}</div><label class="row" style="margin-bottom:12px"><input type="checkbox" name="vl" ${s.vl?'checked':''}> <span>Versement libératoire de l'impôt (+2,2 %)</span></label>${F('Déclaration URSSAF',`<select name="ufreq"><option value="trim">Trimestrielle</option><option value="mois" ${s.ufreq==='mois'?'selected':''}>Mensuelle</option></select>`)}<div class="note">Vérifie ces taux chaque année : ils changent avec les lois de finances.</div>`,
+ d=>{s.urssaf=num(d.urssaf);s.flat=num(d.flat);s.vl=!!d.vl;s.ufreq=d.ufreq||'trim'},`<div class="sect">Données</div><div class="note b">${{cloud:'☁️ Données enregistrées de façon privée dans ton compte Claude : tu les retrouves sur tous tes appareils.',loading:'Synchronisation en cours…',local:'💾 Données enregistrées dans ce navigateur uniquement.',error:'⚠️ Erreur de synchronisation : tes modifications restent gardées dans ce navigateur.',timeout:'Connexion lente : données de ce navigateur affichées.',offline:'Hors ligne : données de ce navigateur affichées.'}[sync_]}</div><button type="button" class="btn ghost" data-act="export">⬇︎ Exporter une sauvegarde (JSON)</button><div style="height:8px"></div><button type="button" class="btn ghost" data-act="import">⬆︎ Importer une sauvegarde</button><div style="height:8px"></div><button type="button" class="btn ghost" data-act="wzStart">↻ Refaire l'assistant budget</button><div style="height:8px"></div><button type="button" class="btn ghost" style="color:var(--red)" data-act="reset">Tout effacer</button>`)}
 function quickSheet(){sheet('Ajouter',[['tx','out','↗','Dépense'],['tx','in','↙','Revenu'],['transfer','','⇄','Virement'],['cryptoIn','','₿','Entrée crypto'],['rec','out','🔁','Dépense régulière'],['rec','in','🔁','Revenu régulier']].map(a=>`<button type="button" class="tpl" data-act="${a[0]}" data-type="${a[1]}"><span style="font-size:20px;width:26px;text-align:center">${a[2]}</span>${a[3]}</button>`).join(''))}
 
 /* ============ Données d'exemple ============ */
@@ -662,7 +705,7 @@ const A={
  pDel:d=>ask('Supprimer cette étape et tout ce qu\'elle contient ?',()=>{const del=id=>{for(const k of pkids(id))del(k.id);S.plan.nodes=S.plan.nodes.filter(x=>x.id!==id)};del(d.id);commit()}),
  pRowSt:()=>{const L=$('#stl');L.insertAdjacentHTML('beforeend',stRow(L.querySelectorAll('[name^="sx_t"]').length,{text:''}))},
  pRowAl:()=>{const L=$('#all');L.insertAdjacentHTML('beforeend',alRow(L.querySelectorAll('[name^="al_n"]').length,{name:'',pct:'',amount:''}))},
- tab:d=>{ui.tab=d.k;if(d.pv)ui.pv=d.pv;scrollTo(0,0);render()},bv:d=>{ui.bv=d.k;render()},pr:d=>{ui.pr=d.k;render()},ov:d=>{ui.ov=d.k;render();capCalc()},pv:d=>{ui.pv=d.k;render()},af:d=>{ui.af=d.k;render()},
+ uDecl:d=>{S.decl[d.p]=1;commit()},tab:d=>{ui.tab=d.k;if(d.pv)ui.pv=d.pv;if(d.ov)ui.ov=d.ov;scrollTo(0,0);render()},bv:d=>{ui.bv=d.k;render()},pr:d=>{ui.pr=d.k;render()},ov:d=>{ui.ov=d.k;render();capCalc()},pv:d=>{ui.pv=d.k;render()},af:d=>{ui.af=d.k;render()},
  mon:d=>{ui.month=addM(ui.month,+d.d);ui.sel=null;render()},yr:d=>{ui.year+=+d.d;render()},day:d=>{ui.sel=ui.sel===d.d?null:d.d;render()},
  close,quick:quickSheet,settings:settingsSheet,
  tx:d=>{close();txSheet(d.type,null,d.scope)},transfer:()=>{close();transferSheet()},cryptoIn:()=>{close();cryptoInSheet()},cession:cessionSheet,rec:d=>{close();recSheet(d.type)},
@@ -683,10 +726,10 @@ const A={
  wzIAdd:()=>{ui.wz.incomes.push({label:'',amount:'',day:1,catId:'coaching',crypto:false});render()},wzIDel:d=>{ui.wz.incomes.splice(+d.i,1);render()},wzIDay:d=>{ui.wz.incomes[+d.i].day=+d.d;render()},
  wzNext:()=>{const w=ui.wz,st=WZ[w.step];const i=$('#wzv');if(i)w[st.k]=i.value;if(st.k==='salaire'&&!wzIn(w,1)){$('[data-f=amount]')?.focus();return}w.step++;render();setTimeout(()=>$('#wzv')?.focus(),50)},
  wzSkip:()=>{ui.wz.step++;render()},wzBack:()=>{if(ui.wz.step)ui.wz.step--;else ui.wz=null;render()},wzQuit:()=>{ui.wz=null;render()},wzFinish,
- wzSub:d=>{const w=ui.wz;if(w.subs[d.n])delete w.subs[d.n];else w.subs[d.n]={amount:(SUBS.find(s=>s[0]===d.n)||[])[2]||0,day:1};render()},
+ wzSubNew:()=>sheet('Autre facture',F('Nom',I('n','','text','autofocus'))+F('Montant mensuel (€)',I('a','','text','inputmode="decimal"')),d=>{const n=String(d.n||'').trim();if(!n)return false;ui.wz.subs[n]={amount:num(d.a),day:1}}),wzSub:d=>{const w=ui.wz;if(w.subs[d.n])delete w.subs[d.n];else w.subs[d.n]={amount:(SUBS.find(s=>s[0]===d.n)||[])[2]||0,day:1};render()},
  wzDay:d=>{ui.wz.subs[d.n].day=+d.d;render()},wzD:d=>{const i=$('#wzv');if(i)ui.wz[WZ[ui.wz.step].k]=i.value;ui.wz[d.k]=+d.d;render()},
  demo:()=>{if(!S.onboarded){close();demo()}else ask('Remplacer toutes tes données par l\'exemple ?',demo)},askOk:()=>{const f=_cb;_cb=null;close();f&&f()},
- export:()=>dl('cap-sauvegarde-'+TODAY()+'.json',JSON.stringify(S,null,1),'application/json'),
+ export:()=>{S.lastExport=TODAY();persist();dl('cap-sauvegarde-'+TODAY()+'.json',JSON.stringify(S,null,1),'application/json');render()},
  import:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s.v)throw 0;S=norm(s);close();commit()}catch(e){info('Fichier invalide')}};r.readAsText(i.files[0])};i.click()},
  reset:()=>ask('Effacer toutes les données ? Exporte une sauvegarde avant.',()=>{S=fresh();commit()},'Tout effacer'),
  exportRecettes:()=>{const y=String(ui.year);const L=S.tx.filter(t=>t.scope==='pro'&&t.amount>0&&!t.type&&t.date.startsWith(y)).sort((a,b)=>a.date<b.date?-1:1);
@@ -696,6 +739,7 @@ const A={
 async function dl(name,content,type){let d=null;try{d=window.claude&&window.claude.use?await claude.use('downloads'):null}catch(e){}
  if(d){try{await d.save({filename:name,data:content});return}catch(e){if(/declin|cancel|abort|denied/i.test(String((e&&(e.code||e.message))||'')))return}}
  if(window.claude){try{await navigator.clipboard.writeText(content);info('Téléchargement indisponible ici : le contenu a été copié dans le presse-papiers.')}catch(e){info('Téléchargement indisponible ici.')}return}
+ try{const f=new File([content],name,{type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const k=t.dataset.act;if(k==='fvar'){ui.fvar=t.checked;render();return}if(t.tagName==='INPUT')return;e.preventDefault();A[k]&&A[k](t.dataset,t,e)});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.in==='q'){ui.q=t.value;const p=t.selectionStart;render();const n=$('[data-in="q"]');n.focus();n.setSelectionRange(p,p)}
