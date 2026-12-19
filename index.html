@@ -272,7 +272,7 @@ function actual(ym){const A={in:0,out:0,by:{},cryptoIn:0};
   if(t.amount<0){A.out-=t.amount;A.by[t.catId]=(A.by[t.catId]||0)-t.amount}
   else if(t.inCrypto)A.cryptoIn+=t.amount;else A.in+=t.amount}
  A.save=A.in-A.out;return A}
-function upcomingMonth(ym){const t=TODAY();const L=[];for(const r of S.recurring){const d=occ(r,ym);if(d<(r.start||'')&&ym<=ymOf(r.start||''))continue;L.push({r,d,done:!!S.posted[r.id+'|'+ym]||d<=t&&d<(r.start||'')})}return L.sort((a,b)=>a.d<b.d?-1:1)}
+function upcomingMonth(ym){const t=TODAY();const L=[];for(const r of S.recurring){const d=occ(r,ym);const av=d<(r.start||'');if(av&&ym<ymOf(r.start||''))continue;L.push({r,d,avant:av,done:av||!!S.posted[r.id+'|'+ym]})}return L.sort((a,b)=>a.d<b.d?-1:1)}
 function forecast(days){const t=today(),ty=TODAY(),b={};for(const a of S.accounts)b[a.id]=bal(a);const main=mainAcc();
  const P=plan();const curYM=ymOf(ty);const A=actual(curYM);let remVar=0,fullVar=0;
  for(const c of S.cats)if(c.kind==='out'&&c.mode==='var'&&c.budget){fullVar+=+c.budget;remVar+=Math.max(0,c.budget-(A.by[c.id]||0))}
@@ -463,7 +463,7 @@ function budCal(ym){const t=TODAY(),cash=cashTotal();const U=upcomingMonth(ym);c
  const aOut=fut.filter(u=>u.r.type==='out').reduce((a,u)=>a+ +u.r.amount,0),aIn=fut.filter(u=>u.r.type==='in'&&!u.r.crypto).reduce((a,u)=>a+ +u.r.amount,0);
  const first=pd(ym+'-01');const lead=(first.getDay()+6)%7;const n=dim(ym);const cells=[];
  for(let i=0;i<lead;i++)cells.push('<div></div>');
- for(let d=1;d<=n;d++){const ds=ym+'-'+pad(d);const tx=S.tx.filter(x=>x.date===ds&&x.type!=='transfer');const pl=U.filter(u=>u.d===ds&&!u.done&&ds>t);
+ for(let d=1;d<=n;d++){const ds=ym+'-'+pad(d);const tx=S.tx.filter(x=>x.date===ds&&x.type!=='transfer');const pl=U.filter(u=>u.d===ds&&(u.avant||!u.done&&ds>t));
   const sum=tx.reduce((a,x)=>a+x.amount,0)+pl.reduce((a,u)=>a+(u.r.type==='in'?+u.r.amount:-u.r.amount),0);
   const em=[...tx.map(x=>x.inCrypto?'₿':cat(x.catId).icon),...pl.map(u=>`<span class="fut">${u.r.icon||cat(u.r.catId).icon}</span>`)].slice(0,3).join('');
   cells.push(`<button class="d ${ds===t?'today':''} ${ui.sel===ds?'sel':''}" data-act="day" data-d="${ds}">${d}<span class="e">${em}</span>${sum?`<span class="m ${sum>0?'pos':'neg'}" style="${ui.sel===ds?'color:#fff':''}">${sum>0?'+':''}${Math.round(sum)}</span>`:''}</button>`)}
