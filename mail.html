@@ -1,0 +1,10 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ouvrir le mail</title>
+<style>body{font:17px -apple-system,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f5f7f6;color:#1a1f1d;text-align:center}a{display:block;margin:12px auto;padding:14px 22px;border-radius:14px;background:#1a1f1d;color:#fff;text-decoration:none;max-width:260px}a.b{background:#e4e8e6;color:#1a1f1d}</style></head>
+<body><div><p>Ouverture du mail…</p><a id="app">Ouvrir dans Gmail</a><a id="web" class="b">Ouvrir dans le navigateur</a></div>
+<script>
+// Ouvre un mail précis dans l'appli Gmail (iPhone) : ?t=<id du fil>
+const t=(new URLSearchParams(location.search).get('t')||'').replace(/[^0-9a-f]/gi,'');
+const app='googlegmail:///cv='+t+'/accountId=1&create-new-tab',web='https://mail.google.com/mail/u/0/#all/'+t;
+document.getElementById('app').href=app;document.getElementById('web').href=web;
+if(t)location.href=app;
+</script></body></html>
